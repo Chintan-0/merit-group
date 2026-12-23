@@ -8,7 +8,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Arrow } from "./Arrow";
 
 const EMAIL = /^\S+@\S+\.\S+$/;
-type Errors = Partial<Record<"name" | "email" | "password" | "terms", string>>;
+type Errors = Partial<Record<"email" | "password" | "terms", string>>;
 
 function values(form: HTMLFormElement) {
   const data = new FormData(form);
@@ -131,36 +131,20 @@ export function RegisterForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [role, setRole] = useState<"candidate" | "employer">("candidate");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const heading = useRef<HTMLHeadingElement>(null);
+  const router = useRouter();
   const score = strength(password);
-
-  useEffect(() => heading.current?.focus(), [name]);
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const v = values(e.currentTarget);
     const next: Errors = {};
-    if (!v("name")) next.name = "Enter your full name.";
     if (!EMAIL.test(v("email"))) next.email = "Enter a valid email address.";
     if (v("password").length < 8) next.password = "Use at least 8 characters.";
     if (!v("terms")) next.terms = "Accept the terms to continue.";
     setErrors(next);
     focusFirst(e.currentTarget, next);
-    if (!Object.keys(next).length) setName(v("name"));
+    if (!Object.keys(next).length) router.push(`/profile/?role=${role}`);
   }
-
-  if (name)
-    return (
-      <div className="auth__done">
-        <span aria-hidden="true">✓</span>
-        <h1 ref={heading} tabIndex={-1}>Thanks, {name.split(" ")[0]}</h1>
-        <p className="auth__sub">This is where the new account would be confirmed by email. No account was created in this demo.</p>
-        <Link className="btn auth__go" href={role === "candidate" ? "/portal/" : "/contact/"}>
-          {role === "candidate" ? "See the candidate portal" : "Tell us about your roles"} <Arrow />
-        </Link>
-      </div>
-    );
 
   return (
     <>
@@ -174,13 +158,14 @@ export function RegisterForm() {
       <Social verb="Sign up" />
       <form noValidate onSubmit={submit}>
         <div className="auth__row">
-        <Field label="Full name" name="name" autoComplete="name" error={errors.name} />
-        <Field label={role === "employer" ? "Work email" : "Email address"} name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
-        </div>
-        <Password autoComplete="new-password" error={errors.password} onChange={(e) => setPassword(e.target.value)} />
-        <div className="meter" data-score={password ? score : undefined}>
-          <i /><i /><i /><i />
-          <small aria-live="polite">{password ? STRENGTH[score] : "At least 8 characters"}</small>
+          <Field label={role === "employer" ? "Work email" : "Email address"} name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
+          <div>
+            <Password autoComplete="new-password" error={errors.password} onChange={(e) => setPassword(e.target.value)} />
+            <div className="meter" data-score={password ? score : undefined}>
+              <i /><i /><i /><i />
+              <small aria-live="polite">{password ? STRENGTH[score] : "At least 8 characters"}</small>
+            </div>
+          </div>
         </div>
         <label className="check">
           <input type="checkbox" name="terms" aria-invalid={!!errors.terms} />
