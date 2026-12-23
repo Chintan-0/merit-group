@@ -15,7 +15,8 @@ Today everything runs in the browser. This is what needs a server.
 | Recruiter workspace | `src/components/Admin.tsx` | open to everyone | recruiters only |
 | Job lists | `IndustryJobs.tsx`, `Careers.tsx` | sample roles | roles from the database |
 
-The screen for setting a new password (opened from the emailed link) is not built yet.
+The new password screen (`/reset-password/`) is built; the server has to check the emailed link's token before saving.
+The layout around the four sign in screens is `src/components/Journey.tsx`.
 
 ## Data
 
