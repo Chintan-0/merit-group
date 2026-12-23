@@ -120,3 +120,6 @@
   .auth--wide .auth__go{min-height:44px;padding-top:8px;padding-bottom:8px}
   .auth--wide .auth__demo{border:0;padding-top:0;margin-top:6px}
 }
+/* both field headings the same height, with or without a link beside the label, so boxes line up */
+.auth .fld__head{height:24px;align-items:center}
+.auth .fld__head label,.auth .fld__head a{line-height:24px}
