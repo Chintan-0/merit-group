@@ -123,3 +123,14 @@
 /* both field headings the same height, with or without a link beside the label, so boxes line up */
 .auth .fld__head{height:24px;align-items:center}
 .auth .fld__head label,.auth .fld__head a{line-height:24px}
+/* equal halves on every account screen, each side's content centred in its half */
+@media (min-width:901px){
+  .auth,.auth.auth--wide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .auth .auth__brand{padding-inline:max(40px,calc((100% - 460px) / 2))}
+  .auth--wide .auth__card{max-width:560px}
+}
+/* narrower halves keep the two columns, with tighter buttons */
+@media (min-width:901px) and (max-width:1099px){
+  .auth.auth--wide .auth__card{padding-inline:24px}
+  .auth--wide .social button{font-size:.8rem;gap:7px}
+}
