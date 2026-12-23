@@ -3,11 +3,10 @@
 /* Preview of alternative sign in designs. Every one uses the same LoginForm, so the chosen
    design can replace the current /login page. */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { INDUSTRIES, asset } from "@/lib/site";
-import { STAGES } from "@/lib/store";
 import { LoginForm } from "./Auth";
+import { LoginScreen } from "./Journey";
 import "@/styles/login-options.css";
 
 const PHOTOS = ["photo-f102345379-960", "photo-f189854780-960", "photo-f197661-960", "photo-f147925165-960"];
@@ -48,85 +47,6 @@ function Industries() {
         <Back />
         <Card />
       </main>
-    </>
-  );
-}
-
-/* 2: the panel moves ahead as the details are typed. Only the password's length is read. */
-const HINTS = ["Type your email to begin.", "Keep going, finish your email address.", "Email looks good. Now your password.", "Almost there.", "All set. Press Sign in.", "Welcome. Opening your account…"];
-
-function firstName(email: string) {
-  const word = email.split("@")[0].split(/[^a-zA-Z]+/).find(Boolean) ?? "";
-  return word.slice(0, 1).toUpperCase() + word.slice(1, 14).toLowerCase();
-}
-
-function Journey({ legal }: { legal?: boolean }) {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [length, setLength] = useState(0);
-  const [done, setDone] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const valid = /^\S+@\S+\.\S+$/.test(email.trim());
-  /* how many of the five stages are lit */
-  const reached = done ? 5 : valid ? (length >= 8 ? 4 : length ? 3 : 2) : email ? 1 : 0;
-  const name = firstName(email);
-
-  function typed(e: React.FormEvent) {
-    const input = e.target as HTMLInputElement;
-    if (input.name === "email") setEmail(input.value);
-    if (input.name === "password") setLength(input.value.length);
-  }
-  function finish() {
-    if (timer.current) return;
-    setDone(true);
-    timer.current = setTimeout(() => router.push("/account/"), 1800);
-  }
-
-  return (
-    <>
-      <main id="main" className="lo__side" onInput={typed}>
-        <div className="auth__card">
-          <LoginForm onDone={finish} />
-        </div>
-        <Back />
-        {legal && (
-          <p className="lo__legal">
-            © 2026 Merit Group Inc. · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
-          </p>
-        )}
-      </main>
-      <aside className={done ? "lo2__show is-done" : "lo2__show"}>
-        <Logo />
-        <div className="lo2__you">
-          <div className="lo2__ring" style={{ "--p": reached / 5 } as React.CSSProperties}>
-            <span key={done ? "done" : name.slice(0, 1)}>{done ? "✓" : name.slice(0, 1) || "?"}</span>
-          </div>
-          <h2>{name ? (done ? `Welcome back, ${name}.` : `Hello, ${name}.`) : "Your next step is waiting."}</h2>
-          <p aria-live="polite">{HINTS[reached]}</p>
-        </div>
-        <div className="lo2__app">
-          <header>
-            <div>
-              <b>Cloud Support Engineer</b>
-              <small>Sample application · Information Technology</small>
-            </div>
-            <em key={reached}>{reached ? STAGES[reached - 1] : "Locked"}</em>
-          </header>
-          <ol style={{ "--done": Math.max(reached - 1, 0) / (STAGES.length - 1) } as React.CSSProperties}>
-            {STAGES.map((stage, i) => (
-              <li key={stage} className={i < reached - 1 || done ? "is-done" : i === reached - 1 ? "is-now" : undefined}>
-                <i aria-hidden="true">{i < reached - 1 || done ? "✓" : i + 1}</i>
-                {stage}
-              </li>
-            ))}
-          </ol>
-          <div className="lo2__key" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => <i key={i} className={i < length ? "is-on" : undefined} />)}
-          </div>
-        </div>
-      </aside>
     </>
   );
 }
@@ -214,7 +134,7 @@ function Sides() {
   );
 }
 
-const DESIGNS = [Industries, Journey, Picture, Editorial, Sides];
+const DESIGNS = [Industries, LoginScreen, Picture, Editorial, Sides];
 
 export function LoginOptions() {
   const [v, setV] = useState(0);
@@ -242,15 +162,5 @@ export function LoginOptions() {
         ))}
       </nav>
     </>
-  );
-}
-
-/** The live /login page: the "Your journey" design on its own. */
-export function LoginJourney() {
-  return (
-    <div className="pg pg-auth auth lo lo2 lo--page">
-      <a className="skip" href="#main">Skip to content</a>
-      <Journey legal />
-    </div>
   );
 }

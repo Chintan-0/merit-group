@@ -130,7 +130,7 @@ function strength(p: string) {
   return 1 + [/[a-z]/.test(p) && /[A-Z]/.test(p), /\d/.test(p), /[^A-Za-z0-9]/.test(p) || p.length >= 14].filter(Boolean).length;
 }
 
-export function RegisterForm() {
+export function RegisterForm({ onRole, onDone }: { onRole?: (role: "candidate" | "employer") => void; onDone?: (next: string) => void } = {}) {
   const [errors, setErrors] = useState<Errors>({});
   const [role, setRole] = useState<"candidate" | "employer">("candidate");
   const [password, setPassword] = useState("");
@@ -146,7 +146,9 @@ export function RegisterForm() {
     if (!v("terms")) next.terms = "Accept the terms to continue.";
     setErrors(next);
     focusFirst(e.currentTarget, next);
-    if (!Object.keys(next).length) router.push(`/profile/?role=${role}`);
+    if (Object.keys(next).length) return;
+    if (onDone) onDone(`/profile/?role=${role}`);
+    else router.push(`/profile/?role=${role}`);
   }
 
   return (
@@ -155,7 +157,7 @@ export function RegisterForm() {
       <p className="auth__sub">It takes less than a minute.</p>
       <div className="seg" role="group" aria-label="I am">
         {([["candidate", "I am looking for work"], ["employer", "I am hiring"]] as const).map(([key, text]) => (
-          <button key={key} type="button" aria-pressed={role === key} onClick={() => setRole(key)}>{text}</button>
+          <button key={key} type="button" aria-pressed={role === key} onClick={() => { setRole(key); onRole?.(key); }}>{text}</button>
         ))}
       </div>
       <Social verb="Sign up" />
@@ -183,14 +185,15 @@ export function RegisterForm() {
   );
 }
 
-export function ForgotForm() {
+export function ForgotForm({ onSent }: { onSent?: (sent: boolean) => void } = {}) {
   const [errors, setErrors] = useState<Errors>({});
   const [email, setEmail] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (email) heading.current?.focus();
-  }, [email]);
+    onSent?.(!!email);
+  }, [email, onSent]);
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -229,7 +232,7 @@ export function ForgotForm() {
   );
 }
 
-export function ResetForm() {
+export function ResetForm({ onDone }: { onDone?: () => void } = {}) {
   const [errors, setErrors] = useState<Errors & { again?: string }>({});
   const [done, setDone] = useState(false);
 
@@ -241,7 +244,9 @@ export function ResetForm() {
     else if (v("password") !== v("again")) next.again = "The two passwords do not match.";
     setErrors(next);
     focusFirst(e.currentTarget, next);
-    if (!Object.keys(next).length) setDone(true);
+    if (Object.keys(next).length) return;
+    setDone(true);
+    onDone?.();
   }
 
   if (done)

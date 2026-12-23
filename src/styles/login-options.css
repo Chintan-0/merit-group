@@ -207,3 +207,6 @@
 .auth.lo.lo--page .lo2__show{padding-bottom:20px}
 .lo__legal{margin:0;font-size:.78rem;color:var(--mute)}
 .lo__legal a{color:inherit}
+/* sign up has more fields: a wider card, with email and password side by side */
+.auth.lo.lo--page.auth--wide .auth__card{max-width:560px}
+@media(max-width:900px){.lo--page .auth__done{padding-block:12px}}
