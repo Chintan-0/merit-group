@@ -6,7 +6,7 @@ export const metadata = pageMeta("Sign in | Merit Group Inc.", "Sign in to your 
 
 export default function Page() {
   return (
-    <AuthShell>
+    <AuthShell wide>
       <LoginForm />
     </AuthShell>
   );

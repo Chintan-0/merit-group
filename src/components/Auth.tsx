@@ -108,8 +108,10 @@ export function LoginForm() {
       <p className="auth__sub">Sign in to follow your applications.</p>
       <Social verb="Continue" />
       <form noValidate onSubmit={submit}>
+        <div className="auth__row">
         <Field label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
         <Password autoComplete="current-password" error={errors.password} aside={<Link href="/forgot-password">Forgot password?</Link>} />
+        </div>
         <label className="check"><input type="checkbox" name="remember" /> Keep me signed in</label>
         <button className="btn auth__go" type="submit">Sign in <Arrow /></button>
       </form>
