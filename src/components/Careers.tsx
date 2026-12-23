@@ -6,6 +6,7 @@ import { actions, type Data, type Industry, type Job, JOB_INDUSTRIES, JOB_TYPES,
 import { toast } from "@/lib/toast";
 import { Arrow } from "./Arrow";
 import { Drawer } from "./Drawer";
+import { Select } from "./Select";
 
 const industryKeys = Object.keys(JOB_INDUSTRIES) as Industry[];
 type Key = "industry" | "type" | "mode" | "level";
@@ -81,10 +82,7 @@ export function Careers() {
           >
             <label><span>Keyword</span><input type="search" placeholder="Job title or skill" value={f.q} onChange={(e) => change({ q: e.target.value })} /></label>
             <label><span>Location</span>
-              <select value={f.loc} onChange={(e) => change({ loc: e.target.value })}>
-                <option value="">All locations</option>
-                {locations.map((l) => <option key={l}>{l}</option>)}
-              </select>
+              <Select label="Location" value={f.loc} onChange={(loc) => change({ loc })} options={[{ value: "", label: "All locations" }, ...locations]} />
             </label>
             <button className="btn" type="submit">Search jobs</button>
           </form>
@@ -140,11 +138,12 @@ export function Careers() {
                 Saved jobs ({saved.length})
               </button>
               <label className="sort">Sort
-                <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                  <option value="new">Newest first</option>
-                  <option value="az">Title A to Z</option>
-                  <option value="exp">Least experience first</option>
-                </select>
+                <Select
+                  label="Sort"
+                  value={sort}
+                  onChange={setSort}
+                  options={[{ value: "new", label: "Newest first" }, { value: "az", label: "Title A to Z" }, { value: "exp", label: "Least experience first" }]}
+                />
               </label>
             </div>
             <div className="chips">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { actions, type Data, formatDate, initials, type Industry, jobOf, JOB_INDUSTRIES, JOB_TYPES, LEVELS, type Person, type Stage, STAGE_COLOR, STAGES, useStore, WORK_MODES } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { Drawer } from "./Drawer";
+import { Select } from "./Select";
 
 const TABS = [["pipeline", "Pipeline"], ["database", "Candidates"], ["jobsman", "Jobs"], ["interviews", "Interviews"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -138,13 +139,11 @@ export function Admin() {
                       <label>Location<input name="location" required maxLength={60} /></label>
                       <label>Experience<input name="exp" required maxLength={30} placeholder="3+ years" /></label>
                       <label>Industry
-                        <select name="industry">
-                          {Object.entries(JOB_INDUSTRIES).map(([k, [name]]) => <option key={k} value={k}>{name}</option>)}
-                        </select>
+                        <Select name="industry" label="Industry" options={Object.entries(JOB_INDUSTRIES).map(([value, [label]]) => ({ value, label }))} />
                       </label>
-                      <label>Job type<select name="type">{JOB_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
-                      <label>Work mode<select name="mode">{WORK_MODES.map((t) => <option key={t}>{t}</option>)}</select></label>
-                      <label>Level<select name="level">{LEVELS.map((t) => <option key={t}>{t}</option>)}</select></label>
+                      <label>Job type<Select name="type" label="Job type" options={[...JOB_TYPES]} /></label>
+                      <label>Work mode<Select name="mode" label="Work mode" options={[...WORK_MODES]} /></label>
+                      <label>Level<Select name="level" label="Level" options={[...LEVELS]} /></label>
                     </div>
                     <label>Job description<textarea name="desc" rows={3} required maxLength={240} /></label>
                     <button className="btn btn--sm" type="submit">Publish to careers page</button>
@@ -190,9 +189,7 @@ function Candidate({ data, p }: { data: Data; p: Person }) {
       <Who data={data} p={p} />
       <p className="muted" style={{ marginTop: 14 }}>Application ID <b>{p.id}</b><br />{p.email} · {jobOf(data, p.jobId).location}</p>
       <label>Application status
-        <select value={p.stage} onChange={(e) => move(p.id, e.target.value as Stage)}>
-          {STAGES.map((s) => <option key={s}>{s}</option>)}
-        </select>
+        <Select label="Application status" value={p.stage} onChange={(v) => move(p.id, v as Stage)} options={[...STAGES]} />
       </label>
       <label>Interview date and time<input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></label>
       <button

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { asset } from "@/lib/site";
+import { asset, INDUSTRIES } from "@/lib/site";
+import { Select } from "@/components/Select";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { PageShell } from "@/components/PageShell";
 import { pageMeta } from "@/lib/meta";
@@ -52,23 +53,14 @@ export default function Page() {
 <span>
 {"Industry"}
 </span>
-<select name={"industry"}>
-<option value={""}>
-{"All industries"}
-</option>
-<option value={"technology"}>
-{"Information Technology"}
-</option>
-<option value={"professional"}>
-{"Professional Services"}
-</option>
-<option value={"agriculture"}>
-{"Agriculture & Agritech"}
-</option>
-<option value={"lifescience"}>
-{"Biomedical & Life Sciences"}
-</option>
-</select>
+<Select
+  name="industry"
+  label="Industry"
+  options={[
+    { value: "", label: "All industries" },
+    ...INDUSTRIES.map((i) => ({ value: i.slug === "life-sciences" ? "lifescience" : i.slug, label: i.name })),
+  ]}
+/>
 </label>
 {" "}
 <button className={"btn"} type={"submit"}>

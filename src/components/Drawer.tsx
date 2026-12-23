@@ -14,7 +14,7 @@ export function Drawer({ label, onClose, children }: { label: string; onClose: (
     document.body.style.overflow = "hidden";
     closeButton.current?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
+      if (e.key === "Escape" && !e.defaultPrevented) close.current();
     };
     document.addEventListener("keydown", key);
     return () => {

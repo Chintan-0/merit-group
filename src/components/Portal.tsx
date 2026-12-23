@@ -2,6 +2,7 @@
 
 import { actions, formatDate, initials, jobOf, type Stage, STAGE_COLOR, STAGES, useStore } from "@/lib/store";
 import { toast } from "@/lib/toast";
+import { Select } from "./Select";
 
 const NEXT: Record<Stage, string> = {
   Applied: "Next: a recruiter reviews your application.",
@@ -36,9 +37,7 @@ export function Portal() {
             <p className="muted">Here is where your application stands.</p>
           </div>
           <label className="pick">Viewing as
-            <select value={c?.id ?? ""} onChange={(e) => actions.view(e.target.value)}>
-              {data?.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <Select label="Viewing as" value={c?.id ?? ""} onChange={actions.view} options={data?.people.map((p) => ({ value: p.id, label: p.name })) ?? []} />
           </label>
         </div>
         {c && j && (

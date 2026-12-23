@@ -6,6 +6,7 @@
 @import "../styles/style.css";
 @import "../styles/picks.css";
 @import "../styles/loader.css";
+@import "../styles/select.css";
 
 :root {
   --head: var(--font-jakarta), system-ui, sans-serif;
