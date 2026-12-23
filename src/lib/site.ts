@@ -4,7 +4,7 @@ export const BASE = "";
 /** Path of a public file or plain form action. */
 export const asset = (path: string) => `${BASE}${path}`;
 
-export const SITE_URL = "https://merit-group-options.vercel.app";
+export const SITE_URL = "https://merit-group.vercel.app";
 
 export const INDUSTRIES = [
   { slug: "technology", name: "Information Technology" },

@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
-// Built as static files. Once forms and the portal get a real backend, drop `output: "export"` and run it as a server app.
+// Pages are still built ahead of time; API routes under src/app/api run on the server.
 const nextConfig: NextConfig = {
-  output: "export",
   trailingSlash: true,
   turbopack: {
     rules: {
