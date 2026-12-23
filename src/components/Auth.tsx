@@ -171,8 +171,10 @@ export function RegisterForm() {
       </div>
       <Social verb="Sign up" />
       <form noValidate onSubmit={submit}>
+        <div className="auth__row">
         <Field label="Full name" name="name" autoComplete="name" error={errors.name} />
         <Field label={role === "employer" ? "Work email" : "Email address"} name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
+        </div>
         <Password autoComplete="new-password" error={errors.password} onChange={(e) => setPassword(e.target.value)} />
         <div className="meter" data-score={password ? score : undefined}>
           <i /><i /><i /><i />

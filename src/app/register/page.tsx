@@ -6,7 +6,7 @@ export const metadata = pageMeta("Create account | Merit Group Inc.", "Create yo
 
 export default function Page() {
   return (
-    <AuthShell>
+    <AuthShell wide>
       <RegisterForm />
     </AuthShell>
   );

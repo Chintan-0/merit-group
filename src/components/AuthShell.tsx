@@ -2,9 +2,9 @@ import Link from "next/link";
 import { asset } from "@/lib/site";
 
 /** Two-panel frame for the account screens: brand on one side, the form on the other. */
-export function AuthShell({ children }: { children: React.ReactNode }) {
+export function AuthShell({ wide, children }: { wide?: boolean; children: React.ReactNode }) {
   return (
-    <div className="pg pg-auth auth">
+    <div className={wide ? "pg pg-auth auth auth--wide" : "pg pg-auth auth"}>
       <a className="skip" href="#main">
         Skip to content
       </a>
