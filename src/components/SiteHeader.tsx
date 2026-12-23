@@ -42,8 +42,8 @@ export function SiteHeader() {
           <img src={asset("/assets/logo/logo-header.png")} alt="Merit Group Inc." width={483} height={96} />
         </Link>
         <div className="nav__actions">
-          <Link className="side" href="/portal">
-            Portal
+          <Link className="side" href="/login">
+            Sign in
           </Link>
           <Link className="side" href="/admin">
             Recruiter

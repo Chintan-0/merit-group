@@ -140,6 +140,9 @@ export function MobileMenu({ path }: { path: string }) {
               Find a role
             </Link>
           </div>
+          <p className="sheet__account">
+            <Link href="/login">Sign in</Link> or <Link href="/register">create an account</Link>
+          </p>
         </div>
       </dialog>
     </>
