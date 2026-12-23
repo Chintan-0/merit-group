@@ -42,17 +42,18 @@ export function Select({ label, options, value, defaultValue, onChange, name }: 
     onChange?.(next.value);
   };
 
-  /** Puts the list under the button, or above it when there is more room there. */
+  /** Puts the list under the button, or above it when only that side has room for all of it. */
   const place = useCallback(() => {
     const b = button.current?.getBoundingClientRect();
     const l = list.current;
     if (!b || !l) return;
     l.style.minWidth = `${b.width}px`;
-    l.style.maxHeight = "";
     const gap = 6;
+    // the sticky header counts as taken space, except for fields in the side panel that covers it
+    const header = button.current?.closest(".drawer") ? 0 : Math.max(0, document.querySelector(".hdr")?.getBoundingClientRect().bottom ?? 0);
     const below = window.innerHeight - b.bottom - gap - 8;
-    const above = b.top - gap - 8;
-    const wanted = Math.min(l.scrollHeight + 2, 320);
+    const above = b.top - gap - 8 - header;
+    const wanted = Math.min(l.scrollHeight + 2, 420);
     const up = below < wanted && above > below;
     const height = Math.min(wanted, up ? above : below);
     l.style.maxHeight = `${height}px`;
@@ -69,12 +70,16 @@ export function Select({ label, options, value, defaultValue, onChange, name }: 
     const outside = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
+    // follow the button when the page moves, but leave the list alone while it is the thing scrolling
+    const moved = (e: Event) => {
+      if (e.target !== l) place();
+    };
     document.addEventListener("pointerdown", outside);
-    window.addEventListener("scroll", place, true);
+    window.addEventListener("scroll", moved, true);
     window.addEventListener("resize", place);
     return () => {
       document.removeEventListener("pointerdown", outside);
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", moved, true);
       window.removeEventListener("resize", place);
       l.hidePopover?.();
     };
