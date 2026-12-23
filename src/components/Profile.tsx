@@ -171,8 +171,11 @@ export function ProfileForm() {
 
   const steps = employer ? EMPLOYER : CANDIDATE;
   const review = step === steps.length;
-  const all = steps.flatMap((s) => s.fields);
-  const percent = Math.round((all.filter((f) => filled(values[f.name])).length / all.length) * 100);
+  /* progress counts what is needed; the optional questions never hold anyone back */
+  const needed = steps.flatMap((s) => s.fields).filter((f) => f.required);
+  const percent = Math.round((needed.filter((f) => filled(values[f.name])).length / needed.length) * 100);
+  /* for job seekers the first screen is enough to submit */
+  const quick = !employer && step === 0;
   const go = (n: number) => {
     moved.current = true;
     setErrors({});
@@ -181,26 +184,31 @@ export function ProfileForm() {
 
   const check = (fields: Field[]) => Object.fromEntries(fields.map((f) => [f.name, problem(f, values[f.name])]).filter(([, m]) => m));
 
+  /** Submits, or returns to the first step with something missing. */
+  function finish() {
+    const bad = steps.findIndex((s) => Object.keys(check(s.fields)).length);
+    if (bad >= 0) {
+      go(bad);
+      setErrors(check(steps[bad].fields));
+      return;
+    }
+    moved.current = true;
+    setDone(true);
+  }
+
+  /** Whether this step is fine to leave; if not, shows what is wrong. */
+  function stepOk() {
+    const found = check(steps[step].fields);
+    if (!Object.keys(found).length) return true;
+    setErrors(found);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>("#profile [aria-invalid=true], #profile .pf__err")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    return false;
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (review) {
-      const bad = steps.findIndex((s) => Object.keys(check(s.fields)).length);
-      if (bad >= 0) {
-        go(bad);
-        setErrors(check(steps[bad].fields));
-        return;
-      }
-      moved.current = true;
-      setDone(true);
-      return;
-    }
-    const found = check(steps[step].fields);
-    if (Object.keys(found).length) {
-      setErrors(found);
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("#profile [aria-invalid=true], #profile .pf__err")?.scrollIntoView({ block: "center", behavior: "smooth" }));
-      return;
-    }
-    go(step + 1);
+    if (review || (quick && stepOk())) finish();
+    else if (!quick && stepOk()) go(step + 1);
   }
 
   if (done)
@@ -234,7 +242,7 @@ export function ProfileForm() {
             <div>
               <p className="pro__kicker">{employer ? "Employer profile" : "Candidate profile"} · demo</p>
               <h1>{name ? `Looking good, ${name}.` : employer ? "Tell us who you are hiring" : "Build your profile"}</h1>
-              <p>{percent}% complete. Fields marked * are required. Nothing is saved or sent.</p>
+              <p>{percent}% of the required details are in. Nothing is saved or sent.</p>
             </div>
             <Link className="pro__skip" href={employer ? "/contact/" : "/account/"}>Skip for now</Link>
           </div>
@@ -246,6 +254,7 @@ export function ProfileForm() {
                   <li key={title}>
                     <button type="button" aria-current={i === step ? "step" : undefined} className={complete ? "is-done" : i < step ? "is-past" : undefined} onClick={() => go(i)}>
                       <span>{complete ? "✓" : i + 1}</span>{title}
+                      {!employer && i > 0 && i < steps.length && <em>optional</em>}
                     </button>
                   </li>
                 );
@@ -290,7 +299,9 @@ export function ProfileForm() {
             <div className="pf__actions">
               {step > 0 && <button type="button" className="btn btn--ghost" onClick={() => go(step - 1)}>Back</button>}
               <button type="button" className="link" onClick={() => toast("Demo: a saved draft needs the backend.")}>Save draft</button>
-              <button className="btn" type="submit">{review ? "Submit" : "Continue"} <Arrow /></button>
+              {!employer && !quick && !review && <button type="button" className="link" onClick={finish}>Submit now</button>}
+              {quick && <button type="button" className="btn btn--ghost pro__more" onClick={() => stepOk() && go(1)}>Add more (optional)</button>}
+              <button className="btn" type="submit">{review ? "Submit" : quick ? "Submit profile" : "Continue"} <Arrow /></button>
             </div>
           </form>
           <div className="pro__side">

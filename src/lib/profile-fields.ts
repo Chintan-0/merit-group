@@ -25,24 +25,32 @@ const workModes = ["On-site", "Hybrid", "Remote"];
 
 export const CANDIDATE: Step[] = [
   {
-    id: "about", title: "About you", intro: "How recruiters can reach you.",
+    id: "quick", title: "Your details", intro: "This is all we need: your name, how to reach you and your resume.",
     fields: [
       { name: "firstName", label: "First name", required: true, autoComplete: "given-name" },
       { name: "lastName", label: "Last name", required: true, autoComplete: "family-name" },
       { name: "email", label: "Email address", type: "email", required: true, autoComplete: "email" },
       { name: "phone", label: "Phone", type: "tel", required: true, autoComplete: "tel" },
-      { name: "city", label: "City", required: true, autoComplete: "address-level2" },
-      { name: "state", label: "State", required: true, autoComplete: "address-level1" },
-      { name: "linkedin", label: "LinkedIn URL", type: "url", placeholder: "https://www.linkedin.com/in/you" },
-      { name: "portfolio", label: "Website or portfolio", type: "url", placeholder: "https://" },
+      { name: "resume", label: "Resume", type: "file", required: true, wide: true, hint: "PDF, DOC or DOCX, up to 5 MB." },
+      { name: "consent", label: "I agree that Merit Group may store these details and contact me about roles.", type: "consent", required: true, wide: true },
     ],
   },
   {
-    id: "work", title: "Experience", intro: "The role you want and where you have worked.",
+    id: "about", title: "About you", intro: "Optional. Where you are and where to see your work.",
     fields: [
-      { name: "targetRole", label: "Target role", required: true, placeholder: "Data Engineer" },
-      { name: "industry", label: "Industry", type: "select", required: true, options: industry },
-      { name: "years", label: "Total experience", type: "select", required: true, options: years },
+      { name: "city", label: "City", autoComplete: "address-level2" },
+      { name: "state", label: "State", autoComplete: "address-level1" },
+      { name: "linkedin", label: "LinkedIn URL", type: "url", placeholder: "https://www.linkedin.com/in/you" },
+      { name: "portfolio", label: "Website or portfolio", type: "url", placeholder: "https://" },
+      { name: "cover", label: "Cover letter (optional)", type: "file", wide: true, hint: "PDF, DOC or DOCX, up to 5 MB." },
+    ],
+  },
+  {
+    id: "work", title: "Experience", intro: "Optional. The role you want and where you have worked.",
+    fields: [
+      { name: "targetRole", label: "Target role", placeholder: "Data Engineer" },
+      { name: "industry", label: "Industry", type: "select", options: industry },
+      { name: "years", label: "Total experience", type: "select", options: years },
       { name: "headline", label: "Current job title", autoComplete: "organization-title" },
       { name: "summary", label: "Short summary", type: "textarea", wide: true, hint: "Two or three sentences about your strengths." },
       {
@@ -58,7 +66,7 @@ export const CANDIDATE: Step[] = [
     ],
   },
   {
-    id: "skills", title: "Education and skills", intro: "What you know and where you learned it.",
+    id: "skills", title: "Education and skills", intro: "Optional. What you know and where you learned it.",
     fields: [
       {
         name: "education", label: "Education", type: "group", item: "qualification", wide: true,
@@ -69,30 +77,22 @@ export const CANDIDATE: Step[] = [
           { name: "year", label: "Year completed", type: "number" },
         ],
       },
-      { name: "skills", label: "Skills", type: "tags", required: true, wide: true, hint: "Type a skill and press Enter." },
+      { name: "skills", label: "Skills", type: "tags", wide: true, hint: "Type a skill and press Enter." },
       { name: "certificates", label: "Certifications", type: "tags", wide: true, hint: "Type a certificate and press Enter." },
       { name: "languages", label: "Languages", type: "tags", wide: true, hint: "Type a language and press Enter." },
     ],
   },
   {
-    id: "preferences", title: "Preferences", intro: "The kind of work that suits you.",
+    id: "preferences", title: "Preferences", intro: "Optional. The kind of work that suits you.",
     fields: [
       { name: "jobTypes", label: "Job type", type: "checks", options: jobTypes },
       { name: "workModes", label: "Work mode", type: "checks", options: workModes },
-      { name: "authorized", label: "Are you authorized to work in the US?", type: "radio", required: true, options: ["Yes", "No"] },
-      { name: "sponsorship", label: "Will you need visa sponsorship?", type: "radio", required: true, options: ["Yes", "No"] },
+      { name: "authorized", label: "Are you authorized to work in the US?", type: "radio", options: ["Yes", "No"] },
+      { name: "sponsorship", label: "Will you need visa sponsorship?", type: "radio", options: ["Yes", "No"] },
       { name: "relocate", label: "Open to relocation?", type: "radio", options: ["Yes", "No"] },
       { name: "available", label: "Available from", type: "date" },
       { name: "locations", label: "Preferred locations", type: "tags", wide: true, hint: "Type a city and press Enter." },
       { name: "salary", label: "Expected pay (optional)", placeholder: "For example $90,000 a year" },
-    ],
-  },
-  {
-    id: "documents", title: "Resume", intro: "Add your documents and confirm.",
-    fields: [
-      { name: "resume", label: "Resume", type: "file", required: true, wide: true, hint: "PDF, DOC or DOCX, up to 5 MB." },
-      { name: "cover", label: "Cover letter (optional)", type: "file", wide: true, hint: "PDF, DOC or DOCX, up to 5 MB." },
-      { name: "consent", label: "I agree that Merit Group may store these details and contact me about roles.", type: "consent", required: true, wide: true },
     ],
   },
 ];
