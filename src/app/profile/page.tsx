@@ -1,13 +1,13 @@
-import { AuthShell } from "@/components/AuthShell";
+import { PageShell } from "@/components/PageShell";
 import { ProfileForm } from "@/components/Profile";
 import { pageMeta } from "@/lib/meta";
 
-export const metadata = pageMeta("Complete your profile | Merit Group Inc.", "Add your details to your Merit Group account.", "/profile/");
+export const metadata = pageMeta("Your profile | Merit Group Inc.", "Build your Merit Group profile.", "/profile/");
 
 export default function Page() {
   return (
-    <AuthShell wide>
+    <PageShell page="profile" app>
       <ProfileForm />
-    </AuthShell>
+    </PageShell>
   );
 }

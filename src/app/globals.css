@@ -8,6 +8,7 @@
 @import "../styles/loader.css";
 @import "../styles/select.css";
 @import "../styles/auth.css";
+@import "../styles/account.css";
 
 :root {
   --head: var(--font-jakarta), system-ui, sans-serif;

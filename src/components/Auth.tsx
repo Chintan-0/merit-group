@@ -99,7 +99,7 @@ export function LoginForm() {
     if (!v("password")) next.password = "Enter your password.";
     setErrors(next);
     focusFirst(e.currentTarget, next);
-    if (!Object.keys(next).length) router.push("/portal/");
+    if (!Object.keys(next).length) router.push("/account/");
   }
 
   return (
@@ -206,6 +206,7 @@ export function ForgotForm() {
         <p className="auth__sub">
           If an account exists for <b>{email}</b>, a reset link would arrive in a few minutes. No email is sent in this demo.
         </p>
+        <p><Link href="/reset-password">Preview the screen the emailed link would open</Link></p>
         <Link className="btn auth__go" href="/login">Back to sign in <Arrow /></Link>
         <p className="auth__swap">Wrong address? <button type="button" className="link" onClick={() => setEmail("")}>Try another</button></p>
       </div>
@@ -220,6 +221,45 @@ export function ForgotForm() {
         <button className="btn auth__go" type="submit">Send reset link <Arrow /></button>
       </form>
       <p className="auth__swap">Remembered it? <Link href="/login">Sign in</Link></p>
+      <Demo />
+    </>
+  );
+}
+
+export function ResetForm() {
+  const [errors, setErrors] = useState<Errors & { again?: string }>({});
+  const [done, setDone] = useState(false);
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const v = values(e.currentTarget);
+    const next: typeof errors = {};
+    if (v("password").length < 8) next.password = "Use at least 8 characters.";
+    else if (v("password") !== v("again")) next.again = "The two passwords do not match.";
+    setErrors(next);
+    focusFirst(e.currentTarget, next);
+    if (!Object.keys(next).length) setDone(true);
+  }
+
+  if (done)
+    return (
+      <div className="auth__done">
+        <span aria-hidden="true">✓</span>
+        <h1>Password updated</h1>
+        <p className="auth__sub">No password was changed in this demo.</p>
+        <Link className="btn auth__go" href="/login">Sign in <Arrow /></Link>
+      </div>
+    );
+
+  return (
+    <>
+      <h1>Set a new password</h1>
+      <p className="auth__sub">Use at least 8 characters.</p>
+      <form method="post" noValidate onSubmit={submit}>
+        <Password label="New password" autoComplete="new-password" error={errors.password} />
+        <Field label="Repeat new password" name="again" type="password" autoComplete="new-password" error={errors.again} />
+        <button className="btn auth__go" type="submit">Update password <Arrow /></button>
+      </form>
       <Demo />
     </>
   );
