@@ -202,3 +202,8 @@
   .lo2__show{gap:12px}
   .lo2__show .lo__logo img{width:92px}
 }
+/* the live login page has no switcher bar, so it needs no room for it */
+.auth.lo.lo--page .lo__side{padding-bottom:16px}
+.auth.lo.lo--page .lo2__show{padding-bottom:20px}
+.lo__legal{margin:0;font-size:.78rem;color:var(--mute)}
+.lo__legal a{color:inherit}

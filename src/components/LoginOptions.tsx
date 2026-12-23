@@ -60,7 +60,7 @@ function firstName(email: string) {
   return word.slice(0, 1).toUpperCase() + word.slice(1, 14).toLowerCase();
 }
 
-function Journey() {
+function Journey({ legal }: { legal?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [length, setLength] = useState(0);
@@ -86,11 +86,16 @@ function Journey() {
 
   return (
     <>
-      <main className="lo__side" onInput={typed}>
+      <main id="main" className="lo__side" onInput={typed}>
         <div className="auth__card">
           <LoginForm onDone={finish} />
         </div>
         <Back />
+        {legal && (
+          <p className="lo__legal">
+            © 2026 Merit Group Inc. · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+          </p>
+        )}
       </main>
       <aside className={done ? "lo2__show is-done" : "lo2__show"}>
         <Logo />
@@ -237,5 +242,15 @@ export function LoginOptions() {
         ))}
       </nav>
     </>
+  );
+}
+
+/** The live /login page: the "Your journey" design on its own. */
+export function LoginJourney() {
+  return (
+    <div className="pg pg-auth auth lo lo2 lo--page">
+      <a className="skip" href="#main">Skip to content</a>
+      <Journey legal />
+    </div>
   );
 }
