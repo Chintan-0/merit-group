@@ -17,10 +17,10 @@ export default function Page() {
 {"Biomedical & Life Sciences"}
 </p>
 <h1>
-{"Specialists for science that matters."}
+{"Connecting Scientific Talent with Meaningful Innovation"}
 </h1>
 <p className={"lead"}>
-{"Laboratory, clinical and regulatory roles. Permanent, contract and contract-to-hire."}
+{"Biomedical and life sciences industries advance research, healthcare and innovative solutions. Merit Group Inc. focuses on connecting organizations with qualified professionals across biomedical engineering, biotechnology, pharmaceutical and clinical research, recognizing the importance of specialized qualifications and regulatory compliance."}
 </p>
 {" "}
 <div className={"row"}>
@@ -50,7 +50,7 @@ export default function Page() {
 </p>
 {" "}
 <h2 className={"rv"}>
-{"15 specializations."}
+{"Empowering Talent. Advancing Life Sciences."}
 </h2>
 {" "}
 <ul className={"roles"}>
@@ -175,6 +175,7 @@ export default function Page() {
 </small>
 </li>
 </ul>
+<p className="muted roles__note">These are target recruitment categories, not confirmed vacancies.</p>
 {" "}
 </div>
 </section>

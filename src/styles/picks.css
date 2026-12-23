@@ -197,3 +197,39 @@ html.sheet-on{overflow:hidden}
 .sheet__chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .sheet__chips a{justify-content:center;min-height:44px;padding:6px 8px;border-radius:12px;font-size:.76rem;line-height:1.3;text-align:center}
 @media(max-width:360px){.sheet__chips a{font-size:.72rem}}
+
+/* content from the client's master plan */
+.corp__motto{margin:14px 0 0;font:700 1rem var(--head);color:#cfe0ff}
+.checks,.proc,.vals{list-style:none;padding:0;margin:28px 0 0}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.checks li{display:flex;align-items:center;gap:12px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;font:600 .98rem/1.35 var(--head)}
+.checks li::before{content:"✓";color:var(--blue);font-weight:800}
+.proc{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;counter-reset:proc}
+.proc li{counter-increment:proc;display:grid;gap:10px;align-content:start;padding:20px;border:1px solid var(--line);border-radius:14px;background:#fff;font:700 1rem/1.35 var(--head)}
+.proc li::before{content:counter(proc);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;font-size:.9rem}
+.mv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:48px}
+.mv h2{font-size:1.4rem}
+.vals{display:flex;flex-wrap:wrap;gap:10px;margin-top:0}
+.vals li{padding:10px 18px;border:1px solid rgba(255,255,255,.22);border-radius:999px;font:600 .95rem var(--head)}
+.roles__note{margin:18px 0 0;font-size:.9rem}
+.pagehead .row{margin-top:24px}
+@media(max-width:700px){.mv{grid-template-columns:minmax(0,1fr)}}
+
+/* about: team */
+.team ul{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.team__lead{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:36px!important}
+.team__grid{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px!important}
+.team__card{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 18px 36px -30px rgba(11,27,58,.45)}
+.team__photo{display:grid;place-items:end center;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(120% 90% at 100% 0,rgba(95,160,255,.55),transparent 60%),linear-gradient(150deg,#0a2164,#0a1b3d)}
+.team__photo svg{width:62%;height:82%;fill:rgba(255,255,255,.22)}
+.team__photo img{width:100%;height:100%;object-fit:cover}
+.team__text{padding:18px 20px 22px}
+.team__text h3{margin:0 0 4px;font-size:1.05rem}
+.team__text p{margin:0;font-size:.9rem;line-height:1.55;color:var(--mute)}
+.team__text .team__role{margin-bottom:10px;font:700 .72rem var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
+.team__lead .team__card{flex-direction:row}
+.team__lead .team__photo{flex:none;width:42%;aspect-ratio:auto;min-height:200px}
+.team__lead .team__text{align-self:center;padding:26px}
+.team__lead h3{font-size:1.3rem}
+@media(max-width:960px){.team__grid{grid-template-columns:repeat(2,minmax(0,1fr))}.team__lead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.team__grid{grid-template-columns:minmax(0,1fr)}.team__grid .team__card{flex-direction:row}.team__grid .team__photo{flex:none;width:34%;aspect-ratio:auto}.team__lead .team__photo{width:34%;min-height:0}.team__lead .team__text{padding:18px}}

@@ -17,10 +17,10 @@ export default function Page() {
 {"Agriculture & Agritech"}
 </p>
 <h1>
-{"Talent for the field, the lab and the farm."}
+{"Cultivating Talent for a Sustainable Future"}
 </h1>
 <p className={"lead"}>
-{"Agronomy, research and field technology roles. Permanent, contract and contract-to-hire."}
+{"The agriculture industry is evolving through scientific advancements, sustainable practices and innovative technologies. Merit Group Inc. aims to connect agricultural organizations with professionals across research, food production, agribusiness and agricultural engineering."}
 </p>
 {" "}
 <div className={"row"}>
@@ -50,7 +50,7 @@ export default function Page() {
 </p>
 {" "}
 <h2 className={"rv"}>
-{"14 specializations."}
+{"Growing Opportunities. Supporting Agricultural Innovation."}
 </h2>
 {" "}
 <ul className={"roles"}>
@@ -167,6 +167,7 @@ export default function Page() {
 </small>
 </li>
 </ul>
+<p className="muted roles__note">These are target recruitment categories, not confirmed vacancies.</p>
 {" "}
 </div>
 </section>

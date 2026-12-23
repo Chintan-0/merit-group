@@ -17,15 +17,18 @@ export default function Page() {
 <div className={"wrap corp__in"}>
 {" "}
 <p className={"corp__kicker"}>
-{"Staffing & Workforce Solutions"}
+{"Excellence across industries"}
 </p>
 {" "}
 <h1 id={"corp-h"}>
-{"Excellence across industries."}
+{"Exceptional Talent. Endless Possibilities."}
 </h1>
 {" "}
 <p className={"corp__lead"}>
-{"Merit Group Inc. helps employers build strong teams and helps professionals take the next step in their careers."}
+{"At Merit Group Inc., we connect exceptional professionals with forward-thinking organizations across Information Technology, Non-IT, Agriculture and Biomedical industries. Our people-first approach to staffing and workforce solutions helps businesses build stronger teams while empowering professionals to achieve meaningful career growth."}
+</p>
+<p className={"corp__motto"}>
+{"Connecting People. Empowering Businesses. Shaping the Future."}
 </p>
 {" "}
 <div className={"row"}>
@@ -36,7 +39,7 @@ export default function Page() {
 </svg>
 </Link>
 <Link className={"btn btn--light corp__alt"} href="/careers">
-{"Find jobs"}
+{"Explore opportunities"}
 </Link>
 </div>
 {" "}
@@ -731,10 +734,16 @@ export default function Page() {
 {" "}
 <dl className={"reach"}>
 <dt>
-{"Email"}
+{"Business email"}
 </dt>
 <dd>
-{"[company email]"}
+{"[business email]"}
+</dd>
+<dt>
+{"Career email"}
+</dt>
+<dd>
+{"[career email]"}
 </dd>
 <dt>
 {"Phone"}

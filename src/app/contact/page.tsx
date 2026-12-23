@@ -14,10 +14,10 @@ export default function Page() {
 {"Contact"}
 </p>
 <h1>
-{"Tell us who you need."}
+{"Let’s Create Opportunities Together."}
 </h1>
 <p className={"lead"}>
-{"Share the role and we will take it from there. This form is a demo: nothing is sent."}
+{"Whether you are hiring, exploring career opportunities or establishing a recruitment partnership, Merit Group Inc. welcomes the opportunity to connect. This form is a demo: nothing is sent."}
 </p>
 </div>
 </section>
@@ -34,10 +34,16 @@ export default function Page() {
 {" "}
 <dl className={"reach"}>
 <dt>
-{"Email"}
+{"Business email"}
 </dt>
 <dd>
-{"[company email]"}
+{"[business email]"}
+</dd>
+<dt>
+{"Career email"}
+</dt>
+<dd>
+{"[career email]"}
 </dd>
 <dt>
 {"Phone"}
@@ -50,6 +56,12 @@ export default function Page() {
 </dt>
 <dd>
 {"[office address]"}
+</dd>
+<dt>
+{"Website"}
+</dt>
+<dd>
+{"[website address]"}
 </dd>
 </dl>
 {" "}

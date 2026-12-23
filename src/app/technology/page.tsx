@@ -17,10 +17,10 @@ export default function Page() {
 {"Information Technology"}
 </p>
 <h1>
-{"Technology talent, from support to leadership."}
+{"Technology Talent for a Digital-First World"}
 </h1>
 <p className={"lead"}>
-{"Software, data, cloud and security roles. Permanent, contract and contract-to-hire."}
+{"As technology transforms industries, businesses require skilled professionals who can adapt, innovate and deliver meaningful results. Merit Group Inc. focuses on connecting organizations with technology talent across emerging and established technical domains, from startups to enterprises."}
 </p>
 {" "}
 <div className={"row"}>
@@ -50,7 +50,7 @@ export default function Page() {
 </p>
 {" "}
 <h2 className={"rv"}>
-{"12 specializations."}
+{"Building Technology Teams That Drive Innovation."}
 </h2>
 {" "}
 <ul className={"roles"}>
@@ -151,6 +151,7 @@ export default function Page() {
 </small>
 </li>
 </ul>
+<p className="muted roles__note">These are target recruitment categories, not confirmed vacancies.</p>
 {" "}
 </div>
 </section>

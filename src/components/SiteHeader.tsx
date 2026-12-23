@@ -32,21 +32,25 @@ export function SiteHeader() {
               ))}
             </div>
           </div>
-          {link("/careers", "Careers")}
-          {link("/contact", "Contact")}
+          {link("/employers", "Employers")}
+          {link("/candidates", "Candidates")}
+          {link("/careers", "Careers", "m")}
+          {link("/insights", "Insights", "m")}
+          {link("/contact", "Contact", "m")}
           {link("/how-it-works", "How it works", "m")}
           {link("/portal", "Candidate portal", "m")}
           {link("/admin", "Recruiter", "m")}
         </nav>
         <Link className="logo" href="/">
-          <img src={asset("/assets/logo/logo-mark.png")} alt="Merit Group Inc." width={103} height={96} />
+          <img src={asset("/assets/logo/logo-mark.png")} alt="Merit Group Inc." width={103} height={96
+} />
         </Link>
         <div className="nav__actions">
+          {link("/careers", "Careers", "side")}
+          {link("/insights", "Insights", "side")}
+          {link("/contact", "Contact", "side")}
           <Link className="side" href="/login">
             Sign in
-          </Link>
-          <Link className="side" href="/admin">
-            Recruiter
           </Link>
           <Link className="btn btn--sm" href="/contact">
             Hire talent &rsaquo;

@@ -17,10 +17,10 @@ export default function Page() {
 {"Professional Services"}
 </p>
 <h1>
-{"People who keep business moving."}
+{"Empowering Businesses Beyond Technology"}
 </h1>
 <p className={"lead"}>
-{"Finance, operations, engineering and business roles. Permanent, contract and contract-to-hire."}
+{"Every successful organization depends on talented professionals across its operational, financial, administrative and strategic functions. Merit Group Inc. aims to connect businesses with qualified non-IT professionals who contribute to operational excellence and sustainable growth."}
 </p>
 {" "}
 <div className={"row"}>
@@ -50,7 +50,7 @@ export default function Page() {
 </p>
 {" "}
 <h2 className={"rv"}>
-{"12 specializations."}
+{"The Right People for Every Business Function."}
 </h2>
 {" "}
 <ul className={"roles"}>
@@ -151,6 +151,7 @@ export default function Page() {
 </small>
 </li>
 </ul>
+<p className="muted roles__note">These are target recruitment categories, not confirmed vacancies.</p>
 {" "}
 </div>
 </section>

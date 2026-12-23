@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageShell } from "@/components/PageShell";
 import { pageMeta } from "@/lib/meta";
+import { Process, WhyMerit } from "@/components/Blocks";
 
 export const metadata = pageMeta("Services | Merit Group Inc.", "Permanent, contract, executive search, RPO and career consulting.", "/services/");
 
@@ -13,10 +14,10 @@ export default function Page() {
 {"Services"}
 </p>
 <h1>
-{"The right talent. The right solution."}
+{"Workforce Solutions Designed for Your Business."}
 </h1>
 <p className={"lead"}>
-{"Ten services for employers and candidates."}
+{"Our recruitment and workforce solutions are designed to help businesses identify suitable talent while supporting professionals throughout their career journey."}
 </p>
 </div>
 </section>
@@ -284,7 +285,7 @@ export default function Page() {
 </span>
 <div>
 <h2>
-{"Permanent Staffing"}
+{"Permanent Staffing / Direct Hire"}
 </h2>
 <p>
 {"Long-term hires matched to the role and the team."}
@@ -472,6 +473,8 @@ export default function Page() {
 </article>
 </div>
 </section>
+<WhyMerit />
+<Process />
 <section className={"band cta"}>
 <div className={"wrap"}>
 <h2 className={"big rv"}>

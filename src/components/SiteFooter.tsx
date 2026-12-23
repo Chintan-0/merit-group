@@ -68,6 +68,15 @@ export function SiteFooter() {
 <h2>
 {"Candidates & employers"}
 </h2>
+<Link href="/employers">
+{"For Employers"}
+</Link>
+<Link href="/candidates">
+{"For Candidates"}
+</Link>
+<Link href="/insights">
+{"Insights & Resources"}
+</Link>
 <Link href="/careers">
 {"Careers"}
 </Link>
@@ -90,6 +99,9 @@ export function SiteFooter() {
 </h2>
 <Link href="/privacy">
 {"Privacy Policy"}
+</Link>
+<Link href="/cookies">
+{"Cookie Policy"}
 </Link>
 <Link href="/terms">
 {"Terms of Use"}

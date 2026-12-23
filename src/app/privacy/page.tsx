@@ -37,7 +37,7 @@ export default function Page() {
 {"Third parties"}
 </h2>
 <p>
-{"Fonts are loaded from Google Fonts, so your browser contacts Google when a page loads. The hosting provider keeps standard server logs."}
+{"The hosting provider keeps standard server logs."}
 </p>
 <h2>
 {"The live site"}
@@ -49,7 +49,7 @@ export default function Page() {
 {"Contact"}
 </h2>
 <p>
-{"Questions about privacy: [company email]."}
+{"Questions about privacy: [business email]."}
 </p>
 </div>
 </section>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { asset } from "@/lib/site";
 import { PageShell } from "@/components/PageShell";
 import { pageMeta } from "@/lib/meta";
+import { Team } from "@/components/Team";
 
 export const metadata = pageMeta("About | Merit Group Inc.", "A multi-industry staffing partner.", "/about/");
 
@@ -121,46 +122,39 @@ export default function Page() {
 {" "}
 </div>
 </section>
-<section className={"band band--navy"}>
-<div className={"wrap"}>
-{" "}
-<p className={"eyebrow eyebrow--teal rv"}>
-{"What we value"}
-</p>
-{" "}
-<h2 className={"rv"}>
-{"How we work with people."}
-</h2>
-{" "}
-<div className={"cols3"}>
-<article className={"glass rv"}>
-<h3>
-{"Industry-focused"}
-</h3>
-<p>
-{"Recruitment organized around four industries."}
-</p>
-</article>
-<article className={"glass rv"}>
-<h3>
-{"People-first"}
-</h3>
-<p>
-{"Stronger teams and meaningful career growth."}
-</p>
-</article>
-<article className={"glass rv"}>
-<h3>
-{"Transparent"}
-</h3>
-<p>
-{"Integrity and accountability in every step."}
-</p>
-</article>
-</div>
-{" "}
+<section className="band">
+<div className="wrap doc rv">
+<h2>About us</h2>
+<p>Successful recruitment goes beyond matching qualifications with job descriptions. It requires an understanding of people, organizational culture, industry requirements and long-term business objectives. Our approach is built on professionalism, transparency, collaboration and a commitment to delivering value to employers and professionals.</p>
 </div>
 </section>
+<section className="band band--navy">
+<div className="wrap">
+<div className="mv">
+<article className="glass rv">
+<h2>Our mission</h2>
+<p>To connect talented professionals with meaningful opportunities and empower organizations through reliable, personalized and industry-focused workforce solutions.</p>
+</article>
+<article className="glass rv">
+<h2>Our vision</h2>
+<p>To become a globally recognized workforce solutions partner, distinguished by professionalism, integrity, innovation and excellence across diverse industries.</p>
+</article>
+</div>
+<p className="eyebrow eyebrow--teal rv">Core values</p>
+<ul className="vals rv">
+<li>Integrity</li>
+<li>Excellence</li>
+<li>Innovation</li>
+<li>Transparency</li>
+<li>Collaboration</li>
+<li>Accountability</li>
+<li>Diversity</li>
+<li>People first</li>
+<li>Growth</li>
+</ul>
+</div>
+</section>
+<Team />
 <section className={"band cta"}>
 <div className={"wrap"}>
 <h2 className={"big rv"}>
