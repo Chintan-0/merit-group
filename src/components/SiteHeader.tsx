@@ -39,7 +39,7 @@ export function SiteHeader() {
           {link("/admin", "Recruiter", "m")}
         </nav>
         <Link className="logo" href="/">
-          <img src={asset("/assets/logo/logo-header.png")} alt="Merit Group Inc." width={483} height={96} />
+          <img src={asset("/assets/logo/logo-mark.png")} alt="Merit Group Inc." width={103} height={96} />
         </Link>
         <div className="nav__actions">
           <Link className="side" href="/login">

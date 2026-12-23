@@ -117,10 +117,10 @@ main .o1,main .o2,main .o4{padding:96px 0}
 @media(max-width:900px){.ftr__in{grid-template-columns:repeat(2,minmax(0,1fr))}.ftr__brand{grid-column:1/-1;max-width:420px}}
 @media(max-width:420px){.ftr__brand .logo span{display:inline}.ftr__brand .logo{font-size:1.6rem;gap:12px}.ftr__brand .logo img{width:60px;height:40px}}
 /* the real logo: M beside the MERIT lettering in the header, the full stacked logo in the footer */
-.hdr .logo img{width:auto;height:34px}
+.hdr .logo img{width:auto;height:40px}
 .ftr__brand .logo img{width:170px;max-width:100%;height:auto}
-@media(max-width:640px){.hdr .logo img{height:28px}}
-@media(max-width:420px){.hdr .logo img{height:26px}.ftr__brand .logo img{width:160px;height:auto}}
+@media(max-width:640px){.hdr .logo img{height:34px}}
+@media(max-width:420px){.hdr .logo img{height:32px}.ftr__brand .logo img{width:160px;height:auto}}
 
 /* page not found */
 .nf{text-align:center}.nf p{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}
