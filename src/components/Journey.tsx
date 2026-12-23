@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { asset } from "@/lib/site";
 import { STAGES } from "@/lib/store";
 import { ForgotForm, LoginForm, RegisterForm, ResetForm } from "./Auth";
-import "@/styles/login-options.css";
+import "@/styles/journey.css";
 
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -75,22 +75,20 @@ type Panel = {
   length?: number;
 };
 
-type Screen = { page?: boolean; wide?: boolean; onInput: React.FormEventHandler; panel: Panel; children: React.ReactNode };
+type Screen = { wide?: boolean; onInput: React.FormEventHandler; panel: Panel; children: React.ReactNode };
 
-/** `page` is a real page; without it this is one of the designs on the preview page. */
-function Frame({ page, wide, onInput, panel, children }: Screen) {
+function Frame({ wide, onInput, panel, children }: Screen) {
   const { done, initial, progress, title, hint, card, sub, badge, steps, length } = panel;
   const lit = steps.reduce((last, step, i) => (step.state ? i : last), 0);
-  const body = (
-    <>
+  return (
+    <div className={wide ? "pg pg-auth auth auth--wide lo lo2 lo--page" : "pg pg-auth auth lo lo2 lo--page"}>
+      <a className="skip" href="#main">Skip to content</a>
       <main id="main" className="lo__side" onInput={onInput}>
         <div className="auth__card">{children}</div>
         <Link href="/" className="lo__back">← Back to website</Link>
-        {page && (
-          <p className="lo__legal">
-            © 2026 Merit Group Inc. · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
-          </p>
-        )}
+        <p className="lo__legal">
+          © 2026 Merit Group Inc. · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+        </p>
       </main>
       <aside className={done ? "lo2__show is-done" : "lo2__show"}>
         <Link href="/" className="lo__logo">
@@ -126,26 +124,19 @@ function Frame({ page, wide, onInput, panel, children }: Screen) {
           )}
         </div>
       </aside>
-    </>
-  );
-  if (!page) return body;
-  return (
-    <div className={wide ? "pg pg-auth auth auth--wide lo lo2 lo--page" : "pg pg-auth auth lo lo2 lo--page"}>
-      <a className="skip" href="#main">Skip to content</a>
-      {body}
     </div>
   );
 }
 
 const SIGN_IN = ["Type your email to begin.", "Keep going, finish your email address.", "Email looks good. Now your password.", "Almost there.", "All set. Press Sign in.", "Welcome. Opening your account…"];
 
-export function LoginScreen({ page }: { page?: boolean }) {
+export function LoginJourney() {
   const [{ email, length }, onInput] = useTyped();
   const [done, leave] = useLeave();
   const name = firstName(email);
   const reached = done ? 5 : EMAIL.test(email) ? (length >= 8 ? 4 : length ? 3 : 2) : email ? 1 : 0;
   return (
-    <Frame page={page} onInput={onInput} panel={{
+    <Frame onInput={onInput} panel={{
       done,
       initial: name.slice(0, 1) || "?",
       progress: reached / 5,
@@ -162,8 +153,6 @@ export function LoginScreen({ page }: { page?: boolean }) {
   );
 }
 
-export const LoginJourney = () => <LoginScreen page />;
-
 export function RegisterJourney() {
   const [{ email, length, terms }, onInput] = useTyped();
   const [role, setRole] = useState<"candidate" | "employer">("candidate");
@@ -179,7 +168,7 @@ export function RegisterJourney() {
   const ready = EMAIL.test(email) && length >= 8 && terms;
   const count = steps.filter((s) => s.state === "done").length;
   return (
-    <Frame page wide onInput={onInput} panel={{
+    <Frame wide onInput={onInput} panel={{
       done,
       initial: name.slice(0, 1) || "?",
       progress: count / steps.length,
@@ -207,7 +196,7 @@ export function ForgotJourney() {
   const valid = EMAIL.test(email);
   const reached = sent ? 2 : 1;
   return (
-    <Frame page onInput={onInput} panel={{
+    <Frame onInput={onInput} panel={{
       initial: firstName(email).slice(0, 1) || "?",
       progress: sent ? 0.5 : valid ? 0.25 : 0,
       title: sent ? "Check your email." : "Let's get you back in.",
@@ -234,7 +223,7 @@ export function ResetJourney() {
   ]);
   const count = steps.filter((s) => s.state === "done").length;
   return (
-    <Frame page onInput={onInput} panel={{
+    <Frame onInput={onInput} panel={{
       done,
       initial: long && same ? "✓" : "?",
       progress: count / steps.length,
