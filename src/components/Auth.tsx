@@ -87,7 +87,8 @@ function Social({ verb }: { verb: string }) {
 
 const Demo = () => <p className="auth__demo">Demo screen: nothing you type is saved or sent. Please do not use a real password.</p>;
 
-export function LoginForm() {
+/** `onDone` replaces the move to the account page, for a design that animates first. */
+export function LoginForm({ onDone }: { onDone?: () => void } = {}) {
   const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
 
@@ -99,7 +100,9 @@ export function LoginForm() {
     if (!v("password")) next.password = "Enter your password.";
     setErrors(next);
     focusFirst(e.currentTarget, next);
-    if (!Object.keys(next).length) router.push("/account/");
+    if (Object.keys(next).length) return;
+    if (onDone) onDone();
+    else router.push("/account/");
   }
 
   return (
