@@ -9,6 +9,7 @@ Today everything runs in the browser. This is what needs a server.
 | Enquiry form | `src/components/EnquiryForm.tsx` | checks fields, sends nothing | save the enquiry, email the team |
 | Job application | `src/components/Careers.tsx` (`JobPanel`) | saves name and file name in the browser | upload and store the resume, create the application |
 | Sign in, register, reset | `src/components/Auth.tsx` | checks fields only | real accounts, Google and Apple sign in, reset emails |
+| Profile step after sign up | `src/components/Profile.tsx` | checks fields only | save name, phone, industry, experience or company; store the resume |
 | Candidate portal | `src/components/Portal.tsx` | any sample person can be picked | show only the signed in candidate |
 | Recruiter workspace | `src/components/Admin.tsx` | open to everyone | recruiters only |
 | Job lists | `IndustryJobs.tsx`, `Careers.tsx` | sample roles | roles from the database |
