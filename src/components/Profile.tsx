@@ -81,7 +81,7 @@ export function ProfileForm() {
     <>
       <h1>Complete your profile</h1>
       <p className="auth__sub">{employer ? "Tell us who is hiring." : "Help recruiters match you to the right roles."}</p>
-      <form noValidate onSubmit={submit}>
+      <form method="post" noValidate onSubmit={submit}>
         <div className="auth__row">
           <Field label="Full name" name="name" autoComplete="name" error={errors.name} />
           <Field label="Phone (optional)" name="phone" type="tel" autoComplete="tel" />

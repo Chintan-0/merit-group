@@ -107,7 +107,7 @@ export function LoginForm() {
       <h1>Welcome back</h1>
       <p className="auth__sub">Sign in to follow your applications.</p>
       <Social verb="Continue" />
-      <form noValidate onSubmit={submit}>
+      <form method="post" noValidate onSubmit={submit}>
         <div className="auth__row">
         <Field label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
         <Password autoComplete="current-password" error={errors.password} aside={<Link href="/forgot-password">Forgot password?</Link>} />
@@ -156,7 +156,7 @@ export function RegisterForm() {
         ))}
       </div>
       <Social verb="Sign up" />
-      <form noValidate onSubmit={submit}>
+      <form method="post" noValidate onSubmit={submit}>
         <div className="auth__row">
           <Field label={role === "employer" ? "Work email" : "Email address"} name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
           <div>
@@ -215,7 +215,7 @@ export function ForgotForm() {
     <>
       <h1>Forgot your password?</h1>
       <p className="auth__sub">Enter your email and we will send you a link to set a new one.</p>
-      <form noValidate onSubmit={submit}>
+      <form method="post" noValidate onSubmit={submit}>
         <Field label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} />
         <button className="btn auth__go" type="submit">Send reset link <Arrow /></button>
       </form>

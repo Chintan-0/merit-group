@@ -53,7 +53,7 @@ export function EnquiryForm() {
   }
 
   return (
-    <form className="panel" id="enquiry" noValidate onSubmit={submit}>
+    <form method="post" className="panel" id="enquiry" noValidate onSubmit={submit}>
       <div className="f2">
         <label>Your name<input name="name" autoComplete="name" /></label>
         <label>Company<input name="company" autoComplete="organization" /></label>
