@@ -23,76 +23,20 @@ const years = ["Less than 1 year", "1 to 3 years", "3 to 5 years", "5 to 10 year
 const jobTypes = ["Permanent", "Contract", "Contract-to-hire"];
 const workModes = ["On-site", "Hybrid", "Remote"];
 
+/* One screen: job seekers only give what recruiters need to reach them, and their resume. */
 export const CANDIDATE: Step[] = [
   {
-    id: "quick", title: "Your details", intro: "This is all we need: your name, how to reach you and your resume.",
+    id: "quick", title: "Your details", intro: "Your name, how to reach you and your resume.",
     fields: [
       { name: "firstName", label: "First name", required: true, autoComplete: "given-name" },
       { name: "lastName", label: "Last name", required: true, autoComplete: "family-name" },
       { name: "email", label: "Email address", type: "email", required: true, autoComplete: "email" },
       { name: "phone", label: "Phone", type: "tel", required: true, autoComplete: "tel" },
-      { name: "resume", label: "Resume", type: "file", required: true, wide: true, hint: "PDF, DOC or DOCX, up to 5 MB." },
-      { name: "consent", label: "I agree that Merit Group may store these details and contact me about roles.", type: "consent", required: true, wide: true },
-    ],
-  },
-  {
-    id: "about", title: "About you", intro: "Optional. Where you are and where to see your work.",
-    fields: [
       { name: "city", label: "City", autoComplete: "address-level2" },
       { name: "state", label: "State", autoComplete: "address-level1" },
-      { name: "linkedin", label: "LinkedIn URL", type: "url", placeholder: "https://www.linkedin.com/in/you" },
-      { name: "portfolio", label: "Website or portfolio", type: "url", placeholder: "https://" },
-      { name: "cover", label: "Cover letter (optional)", type: "file", wide: true, hint: "PDF, DOC or DOCX, up to 5 MB." },
-    ],
-  },
-  {
-    id: "work", title: "Experience", intro: "Optional. The role you want and where you have worked.",
-    fields: [
-      { name: "targetRole", label: "Target role", placeholder: "Data Engineer" },
-      { name: "industry", label: "Industry", type: "select", options: industry },
-      { name: "years", label: "Total experience", type: "select", options: years },
-      { name: "headline", label: "Current job title", autoComplete: "organization-title" },
-      { name: "summary", label: "Short summary", type: "textarea", wide: true, hint: "Two or three sentences about your strengths." },
-      {
-        name: "jobs", label: "Work history", type: "group", item: "position", wide: true,
-        fields: [
-          { name: "title", label: "Job title" },
-          { name: "company", label: "Company" },
-          { name: "from", label: "Start date", type: "date" },
-          { name: "to", label: "End date", type: "date", hint: "Leave empty if you work there now." },
-          { name: "duties", label: "What you did", type: "textarea", wide: true },
-        ],
-      },
-    ],
-  },
-  {
-    id: "skills", title: "Education and skills", intro: "Optional. What you know and where you learned it.",
-    fields: [
-      {
-        name: "education", label: "Education", type: "group", item: "qualification", wide: true,
-        fields: [
-          { name: "school", label: "School or university" },
-          { name: "degree", label: "Degree or course" },
-          { name: "field", label: "Field of study" },
-          { name: "year", label: "Year completed", type: "number" },
-        ],
-      },
-      { name: "skills", label: "Skills", type: "tags", wide: true, hint: "Type a skill and press Enter." },
-      { name: "certificates", label: "Certifications", type: "tags", wide: true, hint: "Type a certificate and press Enter." },
-      { name: "languages", label: "Languages", type: "tags", wide: true, hint: "Type a language and press Enter." },
-    ],
-  },
-  {
-    id: "preferences", title: "Preferences", intro: "Optional. The kind of work that suits you.",
-    fields: [
-      { name: "jobTypes", label: "Job type", type: "checks", options: jobTypes },
-      { name: "workModes", label: "Work mode", type: "checks", options: workModes },
-      { name: "authorized", label: "Are you authorized to work in the US?", type: "radio", options: ["Yes", "No"] },
-      { name: "sponsorship", label: "Will you need visa sponsorship?", type: "radio", options: ["Yes", "No"] },
-      { name: "relocate", label: "Open to relocation?", type: "radio", options: ["Yes", "No"] },
-      { name: "available", label: "Available from", type: "date" },
-      { name: "locations", label: "Preferred locations", type: "tags", wide: true, hint: "Type a city and press Enter." },
-      { name: "salary", label: "Expected pay (optional)", placeholder: "For example $90,000 a year" },
+      { name: "linkedin", label: "LinkedIn URL", type: "url", wide: true, placeholder: "https://www.linkedin.com/in/you" },
+      { name: "resume", label: "Resume", type: "file", required: true, wide: true, hint: "PDF, DOC or DOCX, up to 5 MB." },
+      { name: "consent", label: "I agree that Merit Group may store these details and contact me about roles.", type: "consent", required: true, wide: true },
     ],
   },
 ];

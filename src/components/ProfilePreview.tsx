@@ -3,8 +3,6 @@ import type { Values } from "./Profile";
 
 const text = (v: Values[string]) => (typeof v === "string" ? v.trim() : "");
 const list = (v: Values[string]) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x) : []);
-const entries = (v: Values[string]) =>
-  Array.isArray(v) ? v.filter((x): x is Record<string, string> => typeof x === "object" && Object.values(x).some(Boolean)) : [];
 const join = (parts: string[], by = " · ") => parts.filter(Boolean).join(by);
 
 /** Text once there is an answer, a grey bar until then. */
@@ -36,10 +34,6 @@ export function ProfilePreview({ values: v, employer }: { values: Values; employ
   const place = join([text(v.city), text(v.state)], ", ");
   const resume = v.resume instanceof File ? v.resume.name : "";
   const openings = text(v.openings);
-  const looking = [text(v.targetRole), text(v.industry), text(v.years)].filter(Boolean);
-  const jobTypes = [...list(v.jobTypes), ...list(v.workModes)];
-  const jobs = entries(v.jobs);
-  const schools = entries(v.education);
 
   return (
     <aside className="pro__card" aria-label="Preview">
@@ -53,7 +47,7 @@ export function ProfilePreview({ values: v, employer }: { values: Values; employ
               <small><Line short value={place} /></small>
             </>
           ) : (
-            <small>{join([text(v.headline) || text(v.targetRole), place]) || "Job seeker"}</small>
+            <small>{place || "Job seeker"}</small>
           )}
         </div>
       </div>
@@ -74,24 +68,8 @@ export function ProfilePreview({ values: v, employer }: { values: Values; employ
             <p><Line value={text(v.email)} /></p>
             <p><Line short value={text(v.phone)} /></p>
           </Block>
+          {text(v.linkedin) && <Block title="LinkedIn"><p className="pro__in">{text(v.linkedin)}</p></Block>}
           <Block title="Resume"><p><Line short value={resume} /></p></Block>
-          {looking.length + jobTypes.length > 0 && (
-            <Block title="Looking for">
-              {looking.length > 0 && <p><Line value={join(looking)} /></p>}
-              {jobTypes.length > 0 && <Chips items={jobTypes} />}
-            </Block>
-          )}
-          {list(v.skills).length > 0 && <Block title="Skills"><Chips items={list(v.skills)} /></Block>}
-          {jobs.length > 0 && (
-            <Block title="Experience">
-              {jobs.map((job, i) => <p key={i} className="pro__in">{join([job.title, job.company], " at ")}</p>)}
-            </Block>
-          )}
-          {schools.length > 0 && (
-            <Block title="Education">
-              {schools.map((e, i) => <p key={i} className="pro__in">{join([e.degree, e.school, e.year], ", ")}</p>)}
-            </Block>
-          )}
         </>
       )}
     </aside>

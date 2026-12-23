@@ -55,10 +55,7 @@
 @keyframes pro-pop{from{scale:.6;opacity:.3}60%{scale:1.08}}
 @media(prefers-reduced-motion:reduce){.pro *{animation:none!important;transition:none!important}}
 
-.pro__path em{display:block;margin-top:-8px;font:400 .68rem var(--body);font-style:normal;color:inherit;opacity:.8}
-.pro__layout .pro__more{margin-left:auto}
-.pro__layout .pro__more+.btn[type=submit]{margin-left:0}
-@media(max-width:640px){.pro__path em{display:none}.pro__layout .pro__more{margin-left:0}.pro__layout .pf__actions .btn{width:100%;justify-content:center}}
+@media(max-width:640px){.pro__layout .pf__actions .btn{width:100%;justify-content:center}}
 @media(max-width:960px){
   .pro__layout{grid-template-columns:minmax(0,1fr)}
   .pro__side{position:static;max-height:none}

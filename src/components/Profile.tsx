@@ -170,12 +170,12 @@ export function ProfileForm() {
   }, [step, done]);
 
   const steps = employer ? EMPLOYER : CANDIDATE;
-  const review = step === steps.length;
+  /* a form of one screen needs no step path and no review */
+  const single = steps.length === 1;
+  const review = !single && step === steps.length;
   /* progress counts what is needed; the optional questions never hold anyone back */
   const needed = steps.flatMap((s) => s.fields).filter((f) => f.required);
   const percent = Math.round((needed.filter((f) => filled(values[f.name])).length / needed.length) * 100);
-  /* for job seekers the first screen is enough to submit */
-  const quick = !employer && step === 0;
   const go = (n: number) => {
     moved.current = true;
     setErrors({});
@@ -207,8 +207,10 @@ export function ProfileForm() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (review || (quick && stepOk())) finish();
-    else if (!quick && stepOk()) go(step + 1);
+    if (review) finish();
+    else if (!stepOk()) return;
+    else if (single) finish();
+    else go(step + 1);
   }
 
   if (done)
@@ -246,6 +248,7 @@ export function ProfileForm() {
             </div>
             <Link className="pro__skip" href={employer ? "/contact/" : "/account/"}>Skip for now</Link>
           </div>
+          {!single && (
           <nav aria-label="Profile steps">
             <ol className="pro__path" style={{ "--n": titles.length, "--done": step / (titles.length - 1) } as React.CSSProperties}>
               {titles.map((title, i) => {
@@ -254,13 +257,13 @@ export function ProfileForm() {
                   <li key={title}>
                     <button type="button" aria-current={i === step ? "step" : undefined} className={complete ? "is-done" : i < step ? "is-past" : undefined} onClick={() => go(i)}>
                       <span>{complete ? "✓" : i + 1}</span>{title}
-                      {!employer && i > 0 && i < steps.length && <em>optional</em>}
                     </button>
                   </li>
                 );
               })}
             </ol>
           </nav>
+          )}
         </header>
         <div className="pro__layout">
           <form id="profile" className="panel" method="post" noValidate onSubmit={submit}>
@@ -299,9 +302,7 @@ export function ProfileForm() {
             <div className="pf__actions">
               {step > 0 && <button type="button" className="btn btn--ghost" onClick={() => go(step - 1)}>Back</button>}
               <button type="button" className="link" onClick={() => toast("Demo: a saved draft needs the backend.")}>Save draft</button>
-              {!employer && !quick && !review && <button type="button" className="link" onClick={finish}>Submit now</button>}
-              {quick && <button type="button" className="btn btn--ghost pro__more" onClick={() => stepOk() && go(1)}>Add more (optional)</button>}
-              <button className="btn" type="submit">{review ? "Submit" : quick ? "Submit profile" : "Continue"} <Arrow /></button>
+              <button className="btn" type="submit">{review ? "Submit" : single ? "Submit profile" : "Continue"} <Arrow /></button>
             </div>
           </form>
           <div className="pro__side">
