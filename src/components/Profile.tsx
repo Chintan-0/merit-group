@@ -4,14 +4,16 @@
    The questions are listed in lib/profile-fields.ts. */
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import "@/styles/profile.css";
 import { CANDIDATE, EMPLOYER, type Field } from "@/lib/profile-fields";
 import { toast } from "@/lib/toast";
 import { Arrow } from "./Arrow";
+import { ProfilePreview } from "./ProfilePreview";
 import { Select } from "./Select";
 
 type Entry = Record<string, string>;
 type Value = string | string[] | boolean | File | Entry[] | undefined;
-type Values = Record<string, Value>;
+export type Values = Record<string, Value>;
 
 const filled = (v: Value) => (Array.isArray(v) ? v.some((x) => (typeof x === "string" ? x : Object.values(x).some(Boolean))) : !!v);
 
@@ -215,33 +217,43 @@ export function ProfileForm() {
       </section>
     );
 
+  const titles = [...steps.map((x) => x.title), "Review"];
+  const name = String(values.firstName ?? "").trim();
+  /* the first required answer still missing, to offer as the next thing to do */
+  const next = steps.flatMap((x, i) => x.fields.map((f) => ({ f, i }))).find(({ f }) => f.required && !filled(values[f.name]));
+  const initials = (name.slice(0, 1) + String(values.lastName ?? "").trim().slice(0, 1)).toUpperCase();
+
   return (
-    <section className="app">
+    <section className="app pro">
       <div className="wrap">
-        <div className="app__head">
-          <div>
-            <p className="eyebrow">{employer ? "Employer profile" : "Candidate profile"} · demo</p>
-            <h1>{employer ? "Tell us who you are hiring" : "Build your profile"}</h1>
-            <p className="muted">Fields marked * are required. Nothing is saved or sent.</p>
-          </div>
-          <Link className="btn btn--ghost btn--sm" href={employer ? "/contact/" : "/account/"}>Skip for now</Link>
-        </div>
-        <div className="pf__layout">
-          <nav className="panel pf__steps" aria-label="Profile steps">
-            <div className="pf__progress">
-              <b>{percent}% complete</b>
-              <progress max={100} value={percent} aria-label="Profile completion" />
+        <header className="pro__hero">
+          <div className="pro__head">
+            <div className="pro__ring" style={{ "--p": percent / 100 } as React.CSSProperties}>
+              <span>{initials || `${percent}%`}</span>
             </div>
-            <ol>
-              {[...steps.map((s) => s.title), "Review"].map((title, i) => (
-                <li key={title}>
-                  <button type="button" aria-current={i === step ? "step" : undefined} className={i < step ? "past" : undefined} onClick={() => go(i)}>
-                    <span>{i < step ? "✓" : i + 1}</span>{title}
-                  </button>
-                </li>
-              ))}
+            <div>
+              <p className="pro__kicker">{employer ? "Employer profile" : "Candidate profile"} · demo</p>
+              <h1>{name ? `Looking good, ${name}.` : employer ? "Tell us who you are hiring" : "Build your profile"}</h1>
+              <p>{percent}% complete. Fields marked * are required. Nothing is saved or sent.</p>
+            </div>
+            <Link className="pro__skip" href={employer ? "/contact/" : "/account/"}>Skip for now</Link>
+          </div>
+          <nav aria-label="Profile steps">
+            <ol className="pro__path" style={{ "--n": titles.length, "--done": step / (titles.length - 1) } as React.CSSProperties}>
+              {titles.map((title, i) => {
+                const complete = i < step && !Object.keys(check(steps[i].fields)).length;
+                return (
+                  <li key={title}>
+                    <button type="button" aria-current={i === step ? "step" : undefined} className={complete ? "is-done" : i < step ? "is-past" : undefined} onClick={() => go(i)}>
+                      <span>{complete ? "✓" : i + 1}</span>{title}
+                    </button>
+                  </li>
+                );
+              })}
             </ol>
           </nav>
+        </header>
+        <div className="pro__layout">
           <form id="profile" className="panel" method="post" noValidate onSubmit={submit}>
             <h2 ref={heading} tabIndex={-1}>{review ? "Review your details" : steps[step].title}</h2>
             <p className="muted">{review ? "Check everything, then submit." : steps[step].intro}</p>
@@ -281,6 +293,18 @@ export function ProfileForm() {
               <button className="btn" type="submit">{review ? "Submit" : "Continue"} <Arrow /></button>
             </div>
           </form>
+          <div className="pro__side">
+            {next ? (
+              <button type="button" className="pro__next" onClick={() => go(next.i)}>
+                <small>Next to add</small>
+                <b>{next.f.type === "consent" ? "Your consent" : next.f.label}</b>
+                <span aria-hidden="true">→</span>
+              </button>
+            ) : (
+              <p className="pro__next pro__next--done"><b>All required details are in.</b></p>
+            )}
+            <ProfilePreview values={values} employer={employer} />
+          </div>
         </div>
       </div>
     </section>

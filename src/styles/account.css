@@ -2,14 +2,7 @@
 .pf__layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
 .pf__layout h2{font-size:1.35rem;margin-bottom:6px}
 .pf__layout h2:focus,.pf__done h1:focus{outline:0}
-.pf__steps,.acc__menu{position:sticky;top:92px;padding:18px}
-.pf__steps ol{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:4px}
-.pf__steps button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--mute);font:600 .9rem var(--head);text-align:left;cursor:pointer}
-.pf__steps button span{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#eef2fa;font-size:.8rem}
-.pf__steps button[aria-current=step]{background:#eef3ff;color:var(--ink)}
-.pf__steps button[aria-current=step] span{background:var(--blue);color:#fff}
-.pf__steps button.past span{background:#dff3e9;color:var(--green)}
-.pf__progress b{font:700 .86rem var(--head)}
+.acc__menu{position:sticky;top:92px;padding:18px}
 .pg progress{display:block;width:100%;height:8px;margin-top:6px;border:0;border-radius:8px;overflow:hidden;background:var(--line);accent-color:var(--blue)}
 .pg progress::-webkit-progress-bar{background:var(--line)}
 .pg progress::-webkit-progress-value{background:var(--blue);border-radius:8px;transition:width .3s}
@@ -80,9 +73,7 @@
 .acc__dialog form{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media (max-width:860px){
   .pf__layout{grid-template-columns:minmax(0,1fr)}
-  .pf__steps,.acc__menu{position:static}
-  .pf__steps ol{display:flex;overflow-x:auto}
-  .pf__steps button{width:auto;white-space:nowrap}
+  .acc__menu{position:static}
   .acc__menu{display:flex;flex-wrap:wrap;gap:6px}
   .acc__menu .who{width:100%}
   .acc__main .grid2{grid-template-columns:minmax(0,1fr)}
