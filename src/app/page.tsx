@@ -25,9 +25,6 @@ export default function Page() {
 </h1>
 {" "}
 <p className={"corp__lead"}>
-{"At Merit Group Inc., we connect exceptional professionals with forward-thinking organizations across Information Technology, Non-IT, Agriculture and Biomedical industries. Our people-first approach to staffing and workforce solutions helps businesses build stronger teams while empowering professionals to achieve meaningful career growth."}
-</p>
-<p className={"corp__motto"}>
 {"Connecting People. Empowering Businesses. Shaping the Future."}
 </p>
 {" "}
@@ -126,6 +123,10 @@ export default function Page() {
 {" "}
 <p className={"lead"}>
 {"Merit Group Inc. is a multi-industry staffing and workforce solutions company committed to bridging the gap between exceptional talent and evolving business needs."}
+</p>
+{" "}
+<p className={"muted"}>
+{"At Merit Group Inc., we connect exceptional professionals with forward-thinking organizations across Information Technology, Non-IT, Agriculture and Biomedical industries. Our people-first approach to staffing and workforce solutions helps businesses build stronger teams while empowering professionals to achieve meaningful career growth."}
 </p>
 {" "}
 <ul className={"ab__list"}>

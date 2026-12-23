@@ -199,7 +199,8 @@ html.sheet-on{overflow:hidden}
 @media(max-width:360px){.sheet__chips a{font-size:.72rem}}
 
 /* content from the client's master plan */
-.corp__motto{margin:14px 0 0;font:700 1rem var(--head);color:#cfe0ff}
+/* short screens: keep the headline, buttons and job search on the first screen */
+@media(min-width:701px) and (max-height:760px){.pg-index .corp{min-height:0;padding-top:36px;padding-bottom:36px}.pg-index .corp h1{margin-bottom:12px}.pg-index .corp__lead{margin-bottom:18px}.pg-index .corp__search{margin-top:22px}}
 .checks,.proc,.vals{list-style:none;padding:0;margin:28px 0 0}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .checks li{display:flex;align-items:center;gap:12px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fff;font:600 .98rem/1.35 var(--head)}
