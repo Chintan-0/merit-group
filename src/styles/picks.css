@@ -249,9 +249,22 @@ html.sheet-on{overflow:hidden}
 .aud__card--emp p{color:rgba(255,255,255,.82)}
 .aud__card--emp .aud__more{color:#fff}
 /* home: featured jobs */
-.pg-index main .feat{background:#fff}
-.feat__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:28px 0}
-.feat .job{--c:var(--blue);background:#fff}
+.pg-index main .feat{background:radial-gradient(800px 480px at 90% 0,rgba(140,190,255,.45),transparent 65%),linear-gradient(135deg,#1746c9,#2f6bff);color:#fff}
+.pg-index main .feat :is(h2,.eyebrow){color:#fff}
+.pg-index main .feat .feat__lead{color:#fff}
+.feat__spot{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin:28px 0}
+.feat__spot--one{grid-template-columns:minmax(0,1fr)}
+.feat__stack{display:grid;gap:18px}
+.feat__main{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:40px;border-radius:22px;background:linear-gradient(140deg,#0a1b3d,#132e6e)}
+.pg-index main .feat .feat__main :is(h3,p,.meta){color:#fff;margin:0}
+.pg-index main .feat .feat__main h3{font-size:clamp(1.8rem,3vw,2.4rem)}
+.feat__main .meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.92rem}
+.feat__tag{padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:.8rem;font-weight:600}
+.pg-index main .feat .feat__main .btn{margin-top:12px;background:#fff;border-color:#fff;color:#0a1b3d}
+.pg-index main .feat .job{--c:var(--blue);background:#fff;color:var(--ink)}
+.pg-index main .feat .btn--ghost{background:transparent;border-color:rgba(255,255,255,.6);color:#fff}
+.pg-index main .feat a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.pg-index main .feat .job a:focus-visible{outline-color:var(--blue)}
 .feat__go{display:inline-flex;align-items:center;gap:8px;margin-top:auto;font:600 .92rem var(--head);color:var(--blue);text-decoration:none;min-height:44px}
 /* contact form: who is asking, and more room between fields */
 #enquiry{padding:32px}
@@ -259,7 +272,8 @@ html.sheet-on{overflow:hidden}
 .who{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:26px;padding:6px;border-radius:14px;background:#eef2f9}
 .who button{min-height:46px;border:0;border-radius:10px;background:none;font:700 .92rem var(--head);color:var(--mute);cursor:pointer}
 .who button[aria-pressed="true"]{background:#fff;color:var(--blue);box-shadow:0 4px 12px -6px rgba(11,27,58,.35)}
-@media(max-width:960px){.feat__grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:960px){.feat__spot{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.feat__main{padding:28px}}
 @media(max-width:700px){.aud__grid{grid-template-columns:minmax(0,1fr)}.aud__card{padding:26px}.pg-index .aud{padding:40px 0}#enquiry{padding:20px}}
 /* phones: the recruitment steps read as one line, top to bottom */
 @media(max-width:700px){
