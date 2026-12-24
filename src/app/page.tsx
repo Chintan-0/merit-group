@@ -4,6 +4,8 @@ import { Select } from "@/components/Select";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { PageShell } from "@/components/PageShell";
 import { pageMeta } from "@/lib/meta";
+import { WhyMerit } from "@/components/Blocks";
+import { Audiences, FeaturedJobs } from "@/components/HomeBlocks";
 
 export const metadata = pageMeta("Merit Group Inc. | Connecting talent, building opportunities", "Multi-industry staffing with a candidate portal and recruiter workspace.", "/");
 
@@ -72,146 +74,7 @@ export default function Page() {
 </div>
 {" "}
 </section>
-<nav className={"strip"} aria-label={"Industries"}>
-<div className={"wrap"}>
-<Link href="/technology" style={{ "--c": "#2F6BFF" } as React.CSSProperties}>
-<b>
-{"Information Technology"}
-</b>
-<small>
-{"Software, data, cloud and security roles."}
-</small>
-</Link>
-<Link href="/professional" style={{ "--c": "#F08A52" } as React.CSSProperties}>
-<b>
-{"Professional Services"}
-</b>
-<small>
-{"Finance, operations, engineering and business roles."}
-</small>
-</Link>
-<Link href="/agriculture" style={{ "--c": "#1FB67A" } as React.CSSProperties}>
-<b>
-{"Agriculture & Agritech"}
-</b>
-<small>
-{"Agronomy, research and field technology roles."}
-</small>
-</Link>
-<Link href="/life-sciences" style={{ "--c": "#0FA6A0" } as React.CSSProperties}>
-<b>
-{"Biomedical & Life Sciences"}
-</b>
-<small>
-{"Laboratory, clinical and regulatory roles."}
-</small>
-</Link>
-</div>
-</nav>
-<section className={"o2"} id={"about"} aria-labelledby={"about-h"}>
-<div className={"wrap ab"}>
-{" "}
-<div className={"ab__copy rv"}>
-{" "}
-<p className={"eyebrow"}>
-{"About Merit Group Inc."}
-</p>
-{" "}
-<h2 id={"about-h"}>
-{"Where talent meets opportunity."}
-</h2>
-{" "}
-<p className={"lead"}>
-{"Merit Group Inc. is a multi-industry staffing and workforce solutions company committed to bridging the gap between exceptional talent and evolving business needs."}
-</p>
-{" "}
-<p className={"muted"}>
-{"At Merit Group Inc., we connect exceptional professionals with forward-thinking organizations across Information Technology, Non-IT, Agriculture and Biomedical industries. Our people-first approach to staffing and workforce solutions helps businesses build stronger teams while empowering professionals to achieve meaningful career growth."}
-</p>
-{" "}
-<ul className={"ab__list"}>
-<li>
-<span className={"ab__ic"} aria-hidden={"true"}>
-<svg viewBox={"0 0 16 16"} width={14} height={14}>
-<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
-</svg>
-</span>
-{"Industry-focused recruitment"}
-</li>
-<li>
-<span className={"ab__ic"} aria-hidden={"true"}>
-<svg viewBox={"0 0 16 16"} width={14} height={14}>
-<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
-</svg>
-</span>
-{"Strategic talent acquisition"}
-</li>
-<li>
-<span className={"ab__ic"} aria-hidden={"true"}>
-<svg viewBox={"0 0 16 16"} width={14} height={14}>
-<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
-</svg>
-</span>
-{"Personalized workforce solutions"}
-</li>
-<li>
-<span className={"ab__ic"} aria-hidden={"true"}>
-<svg viewBox={"0 0 16 16"} width={14} height={14}>
-<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
-</svg>
-</span>
-{"Professional collaboration"}
-</li>
-<li>
-<span className={"ab__ic"} aria-hidden={"true"}>
-<svg viewBox={"0 0 16 16"} width={14} height={14}>
-<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
-</svg>
-</span>
-{"Long-term relationships"}
-</li>
-</ul>
-{" "}
-<div className={"row"}>
-<Link className={"btn"} href="/about">
-{"About Merit Group"}
-</Link>
-<Link className={"btn btn--ghost"} href="/contact">
-{"Talk to our team"}
-</Link>
-</div>
-{" "}
-</div>
-{" "}
-<div className={"ab__media rv"}>
-{" "}
-<div className={"ab__photo"}>
-<img src={asset("/assets/img/about-team.webp")} alt={"A smiling team gathered around a laptop in a bright office"} width={1600} height={900} loading={"lazy"} />
-</div>
-{" "}
-<dl className={"ab__facts"}>
-<div>
-<dt>
-{"4"}
-</dt>
-<dd>
-{"Industries served"}
-</dd>
-</div>
-<div>
-<dt>
-{"10"}
-</dt>
-<dd>
-{"Services offered"}
-</dd>
-</div>
-</dl>
-{" "}
-</div>
-{" "}
-</div>
-</section>
+<Audiences />
 <section className={"slats o4"} id={"industries"}>
 {" "}
 <div className={"wrap"}>
@@ -342,6 +205,110 @@ export default function Page() {
 </div>
 </div>
 {" "}
+</section>
+<section className={"o2"} id={"about"} aria-labelledby={"about-h"}>
+<div className={"wrap ab"}>
+{" "}
+<div className={"ab__copy rv"}>
+{" "}
+<p className={"eyebrow"}>
+{"About Merit Group Inc."}
+</p>
+{" "}
+<h2 id={"about-h"}>
+{"Where talent meets opportunity."}
+</h2>
+{" "}
+<p className={"lead"}>
+{"Merit Group Inc. is a multi-industry staffing and workforce solutions company committed to bridging the gap between exceptional talent and evolving business needs."}
+</p>
+{" "}
+<p className={"muted"}>
+{"At Merit Group Inc., we connect exceptional professionals with forward-thinking organizations across Information Technology, Non-IT, Agriculture and Biomedical industries. Our people-first approach to staffing and workforce solutions helps businesses build stronger teams while empowering professionals to achieve meaningful career growth."}
+</p>
+{" "}
+<ul className={"ab__list"}>
+<li>
+<span className={"ab__ic"} aria-hidden={"true"}>
+<svg viewBox={"0 0 16 16"} width={14} height={14}>
+<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
+</svg>
+</span>
+{"Industry-focused recruitment"}
+</li>
+<li>
+<span className={"ab__ic"} aria-hidden={"true"}>
+<svg viewBox={"0 0 16 16"} width={14} height={14}>
+<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
+</svg>
+</span>
+{"Strategic talent acquisition"}
+</li>
+<li>
+<span className={"ab__ic"} aria-hidden={"true"}>
+<svg viewBox={"0 0 16 16"} width={14} height={14}>
+<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
+</svg>
+</span>
+{"Personalized workforce solutions"}
+</li>
+<li>
+<span className={"ab__ic"} aria-hidden={"true"}>
+<svg viewBox={"0 0 16 16"} width={14} height={14}>
+<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
+</svg>
+</span>
+{"Professional collaboration"}
+</li>
+<li>
+<span className={"ab__ic"} aria-hidden={"true"}>
+<svg viewBox={"0 0 16 16"} width={14} height={14}>
+<path d={"m3 8.5 3.2 3L13 4.5"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} />
+</svg>
+</span>
+{"Long-term relationships"}
+</li>
+</ul>
+{" "}
+<div className={"row"}>
+<Link className={"btn"} href="/about">
+{"About Merit Group"}
+</Link>
+<Link className={"btn btn--ghost"} href="/contact">
+{"Talk to our team"}
+</Link>
+</div>
+{" "}
+</div>
+{" "}
+<div className={"ab__media rv"}>
+{" "}
+<div className={"ab__photo"}>
+<img src={asset("/assets/img/about-team.webp")} alt={"A smiling team gathered around a laptop in a bright office"} width={1600} height={900} loading={"lazy"} />
+</div>
+{" "}
+<dl className={"ab__facts"}>
+<div>
+<dt>
+{"4"}
+</dt>
+<dd>
+{"Industries served"}
+</dd>
+</div>
+<div>
+<dt>
+{"10"}
+</dt>
+<dd>
+{"Services offered"}
+</dd>
+</div>
+</dl>
+{" "}
+</div>
+{" "}
+</div>
 </section>
 <section className={"o1"} id={"services"} aria-labelledby={"services-h"}>
 {" "}
@@ -608,7 +575,9 @@ export default function Page() {
 </div>
 {" "}
 </section>
-<section className={"band"}>
+<WhyMerit />
+<FeaturedJobs />
+<section className={"band band--paper journey"}>
 <div className={"wrap"}>
 {" "}
 <p className={"eyebrow rv"}>
@@ -720,7 +689,7 @@ export default function Page() {
 </p>
 {" "}
 <h2 className={"rv"}>
-{"Tell us who you need."}
+{"Tell us how we can help."}
 </h2>
 {" "}
 <div className={"contactgrid"}>

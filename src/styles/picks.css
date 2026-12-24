@@ -234,3 +234,38 @@ html.sheet-on{overflow:hidden}
 .team__lead h3{font-size:1.3rem}
 @media(max-width:960px){.team__grid{grid-template-columns:repeat(2,minmax(0,1fr))}.team__lead{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.team__grid{grid-template-columns:minmax(0,1fr)}.team__grid .team__card{flex-direction:row}.team__grid .team__photo{flex:none;width:34%;aspect-ratio:auto}.team__lead .team__photo{width:34%;min-height:0}.team__lead .team__text{padding:18px}}
+
+/* home: the two journeys */
+.aud{background:#fff}
+.pg-index .aud{padding:64px 0}
+.aud__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.aud__card{display:flex;flex-direction:column;gap:6px;padding:34px;border-radius:22px;border:1px solid #d8e2f8;background:#eef3ff}
+.aud__card h2{margin:0;font-size:clamp(1.5rem,2.4vw,2rem)}
+.aud__card p{margin:0;color:var(--mute);max-width:38ch}
+.aud__card .row{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:auto;padding-top:20px}
+.aud__more{font:600 .95rem var(--head);color:var(--blue)}
+.aud__card--emp{border:0;color:#fff;background:radial-gradient(420px 260px at 100% 0,rgba(95,160,255,.4),transparent 70%),linear-gradient(140deg,#1d46a8,#0a1b3d)}
+.aud__card--emp h2{color:#fff}
+.aud__card--emp p{color:rgba(255,255,255,.82)}
+.aud__card--emp .aud__more{color:#fff}
+/* home: featured jobs */
+.pg-index main .feat{background:#fff}
+.feat__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:28px 0}
+.feat .job{--c:var(--blue);background:#fff}
+.feat__go{display:inline-flex;align-items:center;gap:8px;margin-top:auto;font:600 .92rem var(--head);color:var(--blue);text-decoration:none;min-height:44px}
+/* contact form: who is asking, and more room between fields */
+#enquiry{padding:32px}
+#enquiry label{margin-bottom:22px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:26px;padding:6px;border-radius:14px;background:#eef2f9}
+.who button{min-height:46px;border:0;border-radius:10px;background:none;font:700 .92rem var(--head);color:var(--mute);cursor:pointer}
+.who button[aria-pressed="true"]{background:#fff;color:var(--blue);box-shadow:0 4px 12px -6px rgba(11,27,58,.35)}
+@media(max-width:960px){.feat__grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.aud__grid{grid-template-columns:minmax(0,1fr)}.aud__card{padding:26px}.pg-index .aud{padding:40px 0}#enquiry{padding:20px}}
+/* phones: the recruitment steps read as one line, top to bottom */
+@media(max-width:700px){
+  .steps{gap:0}
+  .steps li{display:grid;grid-template-columns:54px minmax(0,1fr);column-gap:16px;align-content:start;padding:0 0 26px;text-align:left}
+  .steps li span{grid-row:1 / span 2;margin:0}
+  .steps li b{align-self:end}
+  .steps li:not(:last-child)::after{content:"";position:absolute;z-index:-1;left:25px;top:54px;bottom:0;width:4px;background:var(--blue);opacity:.35}
+}

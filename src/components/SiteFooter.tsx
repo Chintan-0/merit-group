@@ -37,8 +37,11 @@ export function SiteFooter() {
 <Link href="/how-it-works">
 {"How it works"}
 </Link>
-<Link href="/security">
-{"Security"}
+<Link href="/insights">
+{"Insights"}
+</Link>
+<Link href="/faq">
+{"FAQ"}
 </Link>
 <Link href="/contact">
 {"Contact"}
@@ -60,13 +63,10 @@ export function SiteFooter() {
 <Link href="/life-sciences">
 {"Biomedical & Life Sciences"}
 </Link>
-<Link href="/industries">
-{"All industries"}
-</Link>
 </nav>
-<nav aria-label={"Candidates & employers"}>
+<nav aria-label={"Employers & candidates"}>
 <h2>
-{"Candidates & employers"}
+{"Employers & candidates"}
 </h2>
 <Link href="/employers">
 {"For Employers"}
@@ -74,23 +74,11 @@ export function SiteFooter() {
 <Link href="/candidates">
 {"For Candidates"}
 </Link>
-<Link href="/insights">
-{"Insights & Resources"}
-</Link>
 <Link href="/careers">
 {"Careers"}
 </Link>
 <Link href="/portal">
 {"Candidate portal"}
-</Link>
-<Link href="/admin">
-{"Recruiter"}
-</Link>
-<Link href="/contact">
-{"Hire talent"}
-</Link>
-<Link href="/faq">
-{"FAQ"}
 </Link>
 </nav>
 <nav aria-label={"Legal"}>
@@ -108,6 +96,9 @@ export function SiteFooter() {
 </Link>
 <Link href="/equal-opportunity">
 {"Equal Opportunity"}
+</Link>
+<Link href="/security">
+{"Security"}
 </Link>
 <Link href="/accessibility">
 {"Accessibility"}

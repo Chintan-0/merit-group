@@ -18,7 +18,16 @@ export function SiteHeader() {
     <header className="hdr">
       <div className="wrap hdr__in">
         <nav className="nav" id="nav" aria-label="Main">
-          {link("/about", "About")}
+          <div className={["/about", "/insights", "/contact"].includes(path) ? "dd dd--on" : "dd"}>
+            <Link href="/about" aria-current={current("/about")}>
+              About <span aria-hidden="true">▾</span>
+            </Link>
+            <div className="dd__menu">
+              {link("/about", "About Merit Group")}
+              {link("/insights", "Insights & Resources")}
+              {link("/contact", "Contact")}
+            </div>
+          </div>
           {link("/services", "Services")}
           <div className={inIndustry ? "dd dd--on" : "dd"}>
             <Link href="/industries" aria-current={current("/industries")}>
@@ -34,21 +43,13 @@ export function SiteHeader() {
           </div>
           {link("/employers", "Employers")}
           {link("/candidates", "Candidates")}
-          {link("/careers", "Careers", "m")}
-          {link("/insights", "Insights", "m")}
-          {link("/contact", "Contact", "m")}
-          {link("/how-it-works", "How it works", "m")}
-          {link("/portal", "Candidate portal", "m")}
-          {link("/admin", "Recruiter", "m")}
         </nav>
         <Link className="logo" href="/">
           <img src={asset("/assets/logo/logo-mark.png")} alt="Merit Group Inc." width={103} height={96
 } />
         </Link>
         <div className="nav__actions">
-          {link("/careers", "Careers", "side")}
-          {link("/insights", "Insights", "side")}
-          {link("/contact", "Contact", "side")}
+          {link("/careers", "Find jobs", "side")}
           <Link className="side" href="/login">
             Sign in
           </Link>

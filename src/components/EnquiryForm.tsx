@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Arrow } from "./Arrow";
 import { Select } from "./Select";
@@ -23,6 +24,7 @@ export function EnquiryForm() {
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
 
+  const [work, setWork] = useState(false); // false: an employer is hiring, true: a job seeker
   const [industry, setIndustry] = useState(INDUSTRY[0].value);
   const [service, setService] = useState(SERVICE[0].value);
 
@@ -31,6 +33,7 @@ export function EnquiryForm() {
     const wanted = (key: string, list: typeof INDUSTRY) => list.find((o) => o.value === params.get(key))?.value;
     // the address is only known in the browser, after the static page has loaded
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setWork(params.get("for") === "work");
     setIndustry((v) => wanted("industry", INDUSTRY) ?? v);
     setService((v) => wanted("service", SERVICE) ?? v);
   }, []);
@@ -41,7 +44,7 @@ export function EnquiryForm() {
     const text = (name: string) => String(values.get(name) ?? "").trim();
     const message = !text("name") ? "Enter your name."
       : !/^\S+@\S+\.\S+$/.test(text("email")) ? "Enter a valid email address."
-      : !text("message") ? "Tell us which roles you are hiring for."
+      : !text("message") ? (work ? "Tell us what kind of work you want." : "Tell us which roles you are hiring for.")
       : "";
     setError(message);
     setSent(!message);
@@ -54,16 +57,26 @@ export function EnquiryForm() {
 
   return (
     <form method="post" className="panel" id="enquiry" noValidate onSubmit={submit}>
+      <div className="who" role="group" aria-label="What brings you here?">
+        {["I am hiring", "I am looking for work"].map((label, i) => (
+          <button key={label} type="button" aria-pressed={work === (i === 1)} onClick={() => { setWork(i === 1); setError(""); setSent(false); }}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="f2">
         <label>Your name<input name="name" autoComplete="name" /></label>
-        <label>Company<input name="company" autoComplete="organization" /></label>
+        {work
+          ? <label>Email<input name="email" type="email" autoComplete="email" /></label>
+          : <label>Company<input name="company" autoComplete="organization" /></label>}
       </div>
       <div className="f2">
-        <label>Work email<input name="email" type="email" autoComplete="email" /></label>
+        {!work && <label>Work email<input name="email" type="email" autoComplete="email" /></label>}
         <label>Industry<Select name="industry" label="Industry" options={INDUSTRY} value={industry} onChange={setIndustry} /></label>
       </div>
-      <label>Service<Select name="service" label="Service" options={SERVICE} value={service} onChange={setService} /></label>
-      <label>Roles you are hiring for<textarea name="message" rows={4} /></label>
+      {!work && <label>Service<Select name="service" label="Service" options={SERVICE} value={service} onChange={setService} /></label>}
+      <label>{work ? "What kind of work are you looking for?" : "Roles you are hiring for"}<textarea name="message" rows={4} /></label>
+      {work && <p className="muted">To apply with your resume, <Link href="/profile">fill in your profile</Link>.</p>}
       <p className="err" role="alert">{error}</p>
       <button className="btn" type="submit">Send inquiry <Arrow /></button>
       <p className="done-note" id="sent" role="status" hidden={!sent}>
