@@ -29,6 +29,7 @@ Before you push: `npm run build` must finish without errors.
 | `src/styles/` | the approved design's stylesheets; Tailwind is available for new parts |
 | `public/assets/` | photos and logo files |
 | `docs/BACKEND.md` | what the backend has to do, and where it plugs in |
+| `docs/HANDOVER.md` | setting up on another computer, current state, what is still open |
 
 ## Not real yet
 
