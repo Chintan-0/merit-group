@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Full Stack Developer",
+    "industry": "technology",
+    "location": "Chicago, IL",
+    "employmentType": "Permanent",
+    "workMode": "Hybrid",
+    "level": "Mid",
+    "experience": "3+ years",
+    "description": "Build and maintain web applications.",
+    "skills": ["React", "Node.js", "TypeScript"],
+    "status": "open"
+  }
+]

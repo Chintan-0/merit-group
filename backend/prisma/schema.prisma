@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Job {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title          String
+  industry       String
+  location       String
+  employmentType String        @map("employment_type")
+  workMode       String        @map("work_mode")
+  level          String
+  experience     String
+  description    String
+  skills         String[]      @default([])
+  openings       Int           @default(1)
+  status         String        @default("draft")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @default(now()) @map("updated_at") @db.Timestamptz
+  applications   Application[]
+  @@map("jobs")
+}
+
+model Candidate {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String
+  email             String   @unique
+  phone             String?
+  location          String?
+  targetRole        String?  @map("target_role")
+  skills            String[] @default([])
+  experience        String?
+  linkedinUrl       String?  @map("linkedin_url")
+  workAuthorization String?  @map("work_authorization")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  resumes           Resume[]
+  applications      Application[]
+  @@map("candidates")
+}
+
+model Resume {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  candidateId   String        @map("candidate_id") @db.Uuid
+  objectPath    String        @unique @map("object_path")
+  originalName  String        @map("original_name")
+  contentType   String        @map("content_type")
+  sizeBytes     Int           @map("size_bytes")
+  consentVersion String       @map("consent_version")
+  consentAt     DateTime      @default(now()) @map("consent_at") @db.Timestamptz
+  candidate     Candidate     @relation(fields: [candidateId], references: [id])
+  applications  Application[]
+  @@map("resumes")
+}
+
+model Application {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  candidateId String    @map("candidate_id") @db.Uuid
+  jobId       String    @map("job_id") @db.Uuid
+  resumeId    String    @map("resume_id") @db.Uuid
+  stage       String    @default("Applied")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  candidate   Candidate @relation(fields: [candidateId], references: [id])
+  job         Job       @relation(fields: [jobId], references: [id])
+  resume      Resume    @relation(fields: [resumeId], references: [id])
+  @@unique([candidateId, jobId])
+  @@map("applications")
+}
+
+model Inquiry {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String
+  company        String
+  email          String
+  phone          String?
+  industry       String
+  service        String
+  role           String?
+  employmentType String?  @map("employment_type")
+  experience     String?
+  location       String?
+  message        String
+  source         String   @default("website")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@map("inquiries")
+}

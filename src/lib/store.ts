@@ -20,7 +20,7 @@ export const WORK_MODES = ["On-site", "Hybrid", "Remote"] as const;
 export const LEVELS = ["Entry", "Mid", "Senior"] as const;
 
 export type Job = {
-  id: string; title: string; industry: Industry; location: string; exp: string;
+  id: string; title: string; industry: Industry; location: string; exp: string; openings?: number; status?: string;
   type: string; mode: string; level: string; days: number; skills: string[]; desc: string; open: boolean;
 };
 export type Message = { title: string; text: string; at: number };

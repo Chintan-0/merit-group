@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
-// Pages are still built ahead of time; API routes under src/app/api run on the server.
 const nextConfig: NextConfig = {
+  devIndicators: false,
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: (process.env.BACKEND_URL || "http://127.0.0.1:4000") + "/api/:path*" }];
+  },
   trailingSlash: true,
   turbopack: {
     rules: {
