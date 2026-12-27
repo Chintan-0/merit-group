@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CONNECTED } from "@/lib/backend";
 import { actions, type Data, type Industry, type Job, JOB_INDUSTRIES, JOB_TYPES, LEVELS, useStore, WORK_MODES } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { Arrow } from "./Arrow";
 import { Drawer } from "./Drawer";
 import { Select } from "./Select";
+import { useJobs } from "@/lib/useJobs";
 
 const industryKeys = Object.keys(JOB_INDUSTRIES) as Industry[];
 type Key = "industry" | "type" | "mode" | "level";
@@ -33,6 +35,7 @@ function matches(j: Job, f: Filters, saved: string[], skip?: Key) {
 
 export function Careers() {
   const data = useStore();
+  const remote = useJobs();
   const [f, setF] = useState<Filters>(NONE);
   const [sort, setSort] = useState("new");
   const [shown, setShown] = useState(6);
@@ -52,7 +55,7 @@ export function Careers() {
     setShown(6);
     setF((s) => ({ ...s, ...patch }));
   };
-  const jobs = data?.jobs.filter((j) => j.open) ?? [];
+  const jobs = remote.jobs?.filter((j) => j.open) ?? [];
   const saved = data?.saved ?? [];
   const minExp = (j: Job) => parseInt(j.exp, 10) || 0;
   const list = jobs
@@ -71,7 +74,7 @@ export function Careers() {
         <div className="wrap">
           <p className="eyebrow eyebrow--teal">Careers</p>
           <h1>Find your next role</h1>
-          <p className="lead">Sample vacancies that show how searching and applying work. They are not confirmed openings.</p>
+          <p className="lead">{CONNECTED ? "Explore current opportunities across our industries." : "Sample vacancies that show how searching and applying work. They are not confirmed openings."}</p>
           <form
             className="search"
             role="search"
@@ -129,7 +132,7 @@ export function Careers() {
           <div className="results">
             <div className="toolbar">
               <p id="count" ref={count} role="status" aria-live="polite">
-                {data ? `${list.length} ${list.length === 1 ? "role" : "roles"} ${f.saved ? "saved" : "found"}` : "Loading roles…"}
+                {remote.error || (remote.jobs ? `${list.length} ${list.length === 1 ? "role" : "roles"} ${f.saved ? "saved" : "found"}` : "Loading roles…")}
               </p>
               <button type="button" className="tbtn tbtn--filters" aria-expanded={panel} aria-controls="filt" onClick={() => setPanel(!panel)}>
                 Filters{chips.length ? ` (${chips.length})` : ""}
@@ -169,7 +172,7 @@ export function Careers() {
                           <button type="button" onClick={() => setOpen({ id: j.id, mode: "details" })}>{j.title}</button>
                           {j.days <= 2 && <span className="new">New</span>}
                         </h3>
-                        <div className="meta"><span>📍 {j.location}</span><span>{j.type}</span><span>{j.mode}</span><span>{j.exp}</span></div>
+                        <div className="meta"><span>📍 {j.location}</span><span>{j.type}</span><span>{j.mode}</span><span>{j.exp}</span><span>{j.openings ?? 1} opening{(j.openings ?? 1) === 1 ? "" : "s"}</span></div>
                       </div>
                       <button
                         type="button"
@@ -191,7 +194,7 @@ export function Careers() {
                   </article>
                 );
               })}
-              {data && !list.length && (
+              {remote.jobs && !list.length && (
                 <div className="empty">
                   <h3>No roles match</h3>
                   <p className="muted">{f.saved ? "Tap the star on a role to save it here." : "Try removing a filter or searching for something else."}</p>
@@ -205,7 +208,7 @@ export function Careers() {
           </div>
         </div>
       </section>
-      {data && open && <JobPanel data={data} open={open} setOpen={setOpen} />}
+      {data && remote.jobs && open && <JobPanel data={{ ...data, jobs }} open={open} setOpen={setOpen} />}
     </>
   );
 }
@@ -213,9 +216,10 @@ export function Careers() {
 function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>; setOpen: (o: Open) => void }) {
   const j = data.jobs.find((x) => x.id === open.id);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   if (!j) return null;
 
-  function submit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const values = new FormData(e.currentTarget);
     const name = String(values.get("name") ?? "").trim();
@@ -229,8 +233,19 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
       : "";
     setError(message);
     if (message || !file || !j) return;
-    const c = actions.apply(name, email, j.id, file.name);
-    setOpen({ id: j.id, mode: "done", applicant: c.id });
+    if (!CONNECTED) {
+      setOpen({ id: j.id, mode: "done", applicant: actions.apply(name, email, j.id, file.name).id });
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/jobs/" + j.id + "/applications", { method: "POST", body: values });
+      const result = await response.json() as { reference?: string; error?: string };
+      if (!response.ok || !result.reference) throw new Error(result.error || "Unable to submit application.");
+      setOpen({ id: j.id, mode: "done", applicant: result.reference });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to submit application.");
+    } finally { setBusy(false); }
   }
 
   return (
@@ -240,7 +255,7 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
           <span className="pill" style={{ "--s": JOB_INDUSTRIES[j.industry][1] } as React.CSSProperties}>{JOB_INDUSTRIES[j.industry][0]}</span>
           <h2 style={{ marginTop: 14 }}>{j.title}</h2>
           <dl className="facts">
-            {[["Location", j.location], ["Job type", j.type], ["Work mode", j.mode], ["Experience", `${j.exp} · ${j.level} level`]].map(([k, v]) => (
+            {[["Location", j.location], ["Job type", j.type], ["Work mode", j.mode], ["Openings", String(j.openings ?? 1)], ["Experience", `${j.exp} · ${j.level} level`]].map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
             ))}
           </dl>
@@ -253,7 +268,7 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
             </>
           )}
           <button type="button" className="btn btn--block" onClick={() => setOpen({ id: j.id, mode: "apply" })}>Apply for this role</button>
-          <p className="note">Sample vacancy, shown to demonstrate the application flow.</p>
+          {!CONNECTED && <p className="note">Sample vacancy, shown to demonstrate the application flow.</p>}
         </div>
       )}
       {open.mode === "apply" && (
@@ -265,9 +280,10 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
             <label>Full name<input name="name" autoComplete="name" required /></label>
             <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
             <label>Resume<span className="drop"><input name="resume" type="file" accept=".pdf,.doc,.docx" required /><small>PDF, DOC or DOCX, up to 5 MB</small></span></label>
+            {CONNECTED && <label><input name="consent" type="checkbox" value="true" required /> I consent to the processing of my application and resume for recruitment purposes.</label>}
             <p className="err" role="alert">{error}</p>
-            <button className="btn btn--block" type="submit">Submit application</button>
-            <p className="note">Demo: your details stay in this browser. The file itself is not read or uploaded.</p>
+            <button className="btn btn--block" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit application"}</button>
+            {!CONNECTED && <p className="note">Demo: your details stay in this browser. The file itself is not read or uploaded.</p>}
           </form>
         </>
       )}
@@ -276,7 +292,9 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
           <span>✓</span>
           <h3>Application submitted</h3>
           <p>Your application ID is <b>{open.applicant}</b>.</p>
-          <Link className="btn" href="/portal">Track it in the portal <Arrow /></Link>
+          {CONNECTED
+            ? <button className="btn" type="button" onClick={() => setOpen(null)}>Close <Arrow /></button>
+            : <Link className="btn" href="/portal">Track it in the portal <Arrow /></Link>}
         </div>
       )}
     </Drawer>

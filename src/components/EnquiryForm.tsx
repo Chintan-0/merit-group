@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CONNECTED } from "@/lib/backend";
 import { Arrow } from "./Arrow";
 import { Select } from "./Select";
 
@@ -19,10 +20,11 @@ const SERVICE = [
   { value: "talent-acquisition-rpo", label: "Talent Acquisition / RPO" },
 ];
 
-/* Demo form: it checks the fields and sends nothing. Connect it to a form service or API before launch. */
+/* Sends to the API when a backend is set; otherwise it only checks the fields. */
 export function EnquiryForm() {
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const [work, setWork] = useState(false); // false: an employer is hiring, true: a job seeker
   const [industry, setIndustry] = useState(INDUSTRY[0].value);
@@ -38,21 +40,35 @@ export function EnquiryForm() {
     setService((v) => wanted("service", SERVICE) ?? v);
   }, []);
 
-  function submit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const values = new FormData(e.currentTarget);
+    const element = e.currentTarget;
+    const values = new FormData(element);
     const text = (name: string) => String(values.get(name) ?? "").trim();
     const message = !text("name") ? "Enter your name."
       : !/^\S+@\S+\.\S+$/.test(text("email")) ? "Enter a valid email address."
       : !text("message") ? (work ? "Tell us what kind of work you want." : "Tell us which roles you are hiring for.")
+      : CONNECTED && !work && !text("company") ? "Enter your company name."
       : "";
     setError(message);
-    setSent(!message);
-    if (!message) {
-      e.currentTarget.reset();
-      setIndustry(INDUSTRY[0].value);
-      setService(SERVICE[0].value);
+    setSent(false);
+    if (message) return;
+    if (CONNECTED) {
+      setBusy(true);
+      try {
+        const body = { ...Object.fromEntries(values), ...(work && { source: "job-seeker", service: "job-seeker" }) };
+        const response = await fetch("/api/inquiries", { method: "POST",
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!response.ok) throw new Error();
+      } catch {
+        setError("Unable to send your inquiry. Please try again.");
+        return;
+      } finally { setBusy(false); }
     }
+    setSent(true);
+    element.reset();
+    setIndustry(INDUSTRY[0].value);
+    setService(SERVICE[0].value);
   }
 
   return (
@@ -78,9 +94,9 @@ export function EnquiryForm() {
       <label>{work ? "What kind of work are you looking for?" : "Roles you are hiring for"}<textarea name="message" rows={4} /></label>
       {work && <p className="muted">To apply with your resume, <Link href="/profile">fill in your profile</Link>.</p>}
       <p className="err" role="alert">{error}</p>
-      <button className="btn" type="submit">Send inquiry <Arrow /></button>
+      <button className="btn" type="submit" disabled={busy}>{busy ? "Sending…" : "Send inquiry"} <Arrow /></button>
       <p className="done-note" id="sent" role="status" hidden={!sent}>
-        Thank you. In the live site your inquiry would reach our team. This demo sends nothing.
+        {CONNECTED ? "Thank you. Your inquiry has been received." : "Thank you. In the live site your inquiry would reach our team. This demo sends nothing."}
       </p>
     </form>
   );

@@ -1,10 +1,12 @@
 "use client";
 
-import { type Industry, useStore } from "@/lib/store";
+import { type Industry } from "@/lib/store";
+import { useJobs } from "@/lib/useJobs";
+import { CONNECTED } from "@/lib/backend";
 
 export function IndustryJobs({ industry }: { industry: Industry }) {
-  const data = useStore();
-  const list = data?.jobs.filter((j) => j.open && j.industry === industry).slice(0, 4) ?? [];
+  const { jobs, error } = useJobs();
+  const list = jobs?.filter((j) => j.open && j.industry === industry).slice(0, 4) ?? [];
   return (
     <div className="jobs">
       {list.map((j) => (
@@ -18,7 +20,8 @@ export function IndustryJobs({ industry }: { industry: Industry }) {
           <p>{j.desc}</p>
         </article>
       ))}
-      {data && !list.length && <p className="muted">No sample roles are open in this industry right now.</p>}
+      {error && <p role="alert">{error}</p>}
+      {jobs && !list.length && <p className="muted">No {CONNECTED ? "" : "sample "}roles are open in this industry right now.</p>}
     </div>
   );
 }
