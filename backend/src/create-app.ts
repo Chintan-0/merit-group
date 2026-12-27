@@ -42,6 +42,19 @@ const signatures: Record<string, number[]> = {
   '.docx': [0x50, 0x4b, 0x03, 0x04]
 };
 
+// A short label for why the database failed, safe to show: never the message itself.
+function databaseProblem(error: unknown): string {
+  const text = error instanceof Error ? error.message : '';
+  if (/Environment variable not found/.test(text)) return 'a database setting is missing';
+  if (/must start with the protocol|invalid port|Error parsing connection string|invalid domain/i.test(text)) return 'the database address is badly formed';
+  if (/Tenant or user not found/i.test(text)) return 'the database user or region in the address is wrong';
+  if (/Authentication failed|password authentication/i.test(text)) return 'the database password is wrong';
+  if (/Can't reach database server|Timed out|ENOTFOUND/i.test(text)) return 'the database server cannot be reached';
+  if (/Query Engine|libquery_engine/i.test(text)) return 'the database engine is missing from the build';
+  if (/prepared statement/i.test(text)) return 'add ?pgbouncer=true to the database address';
+  return 'unknown database error';
+}
+
 type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number };
 
 export function createApp({ prisma, storage, trustProxy = 0 }: Options) {
@@ -57,8 +70,13 @@ export function createApp({ prisma, storage, trustProxy = 0 }: Options) {
     res.json({ status: 'ok' });
   });
   app.get('/api/health/database', async (_req, res) => {
-    await prisma.$queryRaw`SELECT 1`;
-    res.json({ status: 'ok', database: 'connected', checkedAt: new Date().toISOString() });
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      res.json({ status: 'ok', database: 'connected', checkedAt: new Date().toISOString() });
+    } catch (error) {
+      console.error('Database check failed:', error instanceof Error ? error.message : error);
+      res.status(503).json({ status: 'error', problem: databaseProblem(error) });
+    }
   });
   app.get('/api/jobs', async (req, res) => {
     if (req.query.status !== undefined && req.query.status !== 'open') throw new RequestError(400, 'Invalid status');
