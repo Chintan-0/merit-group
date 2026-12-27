@@ -1,0 +1,12 @@
+/* The admin option switcher: a small floating bar, bottom centre. */
+.adsw{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:3px;max-width:calc(100vw - 16px);padding:4px 5px 4px 12px;border-radius:99px;background:#14243d;color:#fff;box-shadow:0 8px 24px -10px #0009;font:600 12px/1 var(--body);white-space:nowrap}
+.adsw span{opacity:.65;margin-right:5px}
+.adsw a,.adsw button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:28px;height:28px;margin:0;padding:0 8px;border:0;border-radius:99px;background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+.adsw a:hover,.adsw button:hover{background:#ffffff22}
+.adsw a[aria-current]{background:#3767e8;padding:0 12px}
+.adsw em{font-style:normal;color:#fff}
+.adsw button{opacity:.7;font-size:15px}
+.adsw :focus-visible{outline:2px solid #fff;outline-offset:1px}
+.adsw--closed{width:32px;height:32px;padding:0;justify-content:center;cursor:pointer;border:0;font-size:13px}
+@media(max-width:420px){.adsw span{display:none}.adsw{padding-left:5px}}
+@media print{.adsw{display:none}}
