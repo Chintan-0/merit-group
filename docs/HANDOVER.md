@@ -62,6 +62,8 @@ hand-written CSS in `src/styles/`).
 - **Tagline:** the site says "Excellence across industries" (as in the logo). The brief says
   "Experience Across All Industries".
 - The brief's content has been added across the pages.
+- A backend is in `backend/` (see its README). The site uses it only when `BACKEND_URL` is set;
+  unset, it runs as the demo. It is not hosted or tested against a real database yet.
 
 ## 4. How the owner likes to work
 
