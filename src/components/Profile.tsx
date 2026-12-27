@@ -24,7 +24,7 @@ function problem(f: Field, v: Value) {
   if (f.type === "url" && !/^https?:\/\/\S+\.\S+/.test(String(v))) return "Start with https://";
   if (f.type === "file" && v instanceof File) {
     if (!/\.(pdf|docx?)$/i.test(v.name)) return "The file must be a PDF, DOC or DOCX.";
-    if (v.size > 5 * 1024 * 1024) return "The file must be 5 MB or smaller.";
+    if (v.size > 4 * 1024 * 1024) return "The file must be 4 MB or smaller.";
   }
   return "";
 }

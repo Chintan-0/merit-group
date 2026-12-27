@@ -46,7 +46,7 @@ export default function Page() {
 {"Which file types can I upload?"}
 </summary>
 <p>
-{"PDF, DOC or DOCX, up to 5 MB."}
+{"PDF, DOC or DOCX, up to 4 MB."}
 </p>
 </details>
 <details>

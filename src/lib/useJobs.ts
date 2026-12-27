@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { CONNECTED } from "@/lib/backend";
 import { type Job, useStore } from "@/lib/store";
 
-/** Jobs from the database, or the sample jobs when no backend is set. An admin key also returns draft and closed jobs. */
-export function useJobs(adminKey = "") {
+/** Jobs from the database, or the sample jobs when no backend is set. */
+export function useJobs() {
   const sample = useStore();
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [error, setError] = useState("");
@@ -17,11 +17,7 @@ export function useJobs(adminKey = "") {
       const all: Job[] = [];
       let total = 0;
       do {
-        const response = await fetch("/api/jobs?limit=100&offset=" + all.length + (adminKey ? "&status=all" : ""), {
-          signal: controller.signal,
-          headers: adminKey ? { Authorization: "Bearer " + adminKey } : undefined,
-        });
-        if (response.status === 401) throw new Error("That access key was not accepted.");
+        const response = await fetch("/api/jobs?limit=100&offset=" + all.length, { signal: controller.signal });
         if (!response.ok) throw new Error("Unable to load jobs. Please try again later.");
         const page = await response.json() as { jobs: Job[]; total: number };
         all.push(...page.jobs);
@@ -36,6 +32,6 @@ export function useJobs(adminKey = "") {
       setError(err instanceof Error ? err.message : "Unable to load jobs. Please try again later.");
     });
     return () => controller.abort();
-  }, [adminKey]);
+  }, []);
   return CONNECTED ? { jobs, error } : { jobs: sample?.jobs ?? null, error: "" };
 }

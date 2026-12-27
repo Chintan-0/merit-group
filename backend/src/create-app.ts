@@ -1,16 +1,18 @@
-import express, { type ErrorRequestHandler, type Request } from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { Prisma, type PrismaClient, type Job } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
+import { adminOne } from './admins/admin-1.js';
+import { jobView } from './job-view.js';
 import type { ResumeStorage } from './storage.js';
 
 const industries = ['technology', 'professional', 'agriculture', 'lifescience'];
 const extensions = new Set(['.pdf', '.doc', '.docx']);
 const mimeTypes = new Set(['application/pdf', 'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document']);
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 16, fieldSize: 16384 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 16, fieldSize: 16384 } });
 
 class RequestError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -39,28 +41,16 @@ const signatures: Record<string, number[]> = {
   '.doc': [0xd0, 0xcf, 0x11, 0xe0],
   '.docx': [0x50, 0x4b, 0x03, 0x04]
 };
-const digest = (value: string) => createHash('sha256').update(value).digest();
-function isAdmin(req: Request, token: string | undefined): boolean {
-  const sent = req.get('authorization') || '';
-  return !!token && sent.startsWith('Bearer ') && timingSafeEqual(digest(sent.slice(7)), digest(token));
-}
-function jobView(job: Job) {
-  return { id: job.id, title: job.title, industry: job.industry, location: job.location,
-    exp: job.experience, type: job.employmentType, mode: job.workMode, level: job.level,
-    desc: job.description, skills: job.skills, openings: job.openings, status: job.status, open: job.status === 'open',
-    days: Math.max(0, Math.floor((Date.now() - job.createdAt.getTime()) / 86400000)) };
-}
 
-type Options = { prisma: PrismaClient; storage: ResumeStorage; adminToken?: string; trustProxy?: number };
+type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number };
 
-export function createApp({ prisma, storage, adminToken, trustProxy = 0 }: Options) {
+export function createApp({ prisma, storage, trustProxy = 0 }: Options) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
   const limiter = (limit: number) => rateLimit({ windowMs: 15 * 60 * 1000, limit,
     standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Try again later.' } });
   const submissions = limiter(10);
-  const adminAttempts = limiter(60);
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/health', async (_req, res) => {
     await prisma.$queryRaw`SELECT 1`;
@@ -70,12 +60,9 @@ export function createApp({ prisma, storage, adminToken, trustProxy = 0 }: Optio
     await prisma.$queryRaw`SELECT 1`;
     res.json({ status: 'ok', database: 'connected', checkedAt: new Date().toISOString() });
   });
-  app.get('/api/jobs', (req, res, next) => req.query.status === 'all' ? adminAttempts(req, res, next) : next(), async (req, res) => {
-    if (req.query.status === 'all' && !isAdmin(req, adminToken)) throw new RequestError(401, 'Admin access key required');
-    const status = req.query.status === 'all' ? undefined : 'open';
-    if (req.query.status !== undefined && req.query.status !== 'all' && req.query.status !== 'open')
-      throw new RequestError(400, 'Invalid status');
-    const where: Prisma.JobWhereInput = status ? { status } : {};
+  app.get('/api/jobs', async (req, res) => {
+    if (req.query.status !== undefined && req.query.status !== 'open') throw new RequestError(400, 'Invalid status');
+    const where: Prisma.JobWhereInput = { status: 'open' };
     if (req.query.industry) {
       const industry = required(req.query.industry, 'industry');
       if (!industries.includes(industry)) throw new RequestError(400, 'Invalid industry');
@@ -172,10 +159,12 @@ export function createApp({ prisma, storage, adminToken, trustProxy = 0 }: Optio
     } });
     res.status(201).json({ reference: inquiry.id });
   });
+  // each admin has its own routes; removing one means deleting its file and this line
+  app.use('/api/admin-1', adminOne(prisma));
   app.use((_req, res) => { res.status(404).json({ error: 'Not found' }); });
   const errors: ErrorRequestHandler = (error, _req, res, _next) => {
     if (error instanceof RequestError) { res.status(error.status).json({ error: error.message }); return; }
-    if (error instanceof multer.MulterError) { res.status(400).json({ error: 'Invalid upload or resume exceeds 5 MB' }); return; }
+    if (error instanceof multer.MulterError) { res.status(400).json({ error: 'Invalid upload or resume exceeds 4 MB' }); return; }
     if (error.type === 'entity.parse.failed') { res.status(400).json({ error: 'Invalid JSON' }); return; }
     console.error('Request failed:', error.message);
     res.status(500).json({ error: 'Unable to complete request' });

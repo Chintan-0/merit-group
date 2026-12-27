@@ -35,7 +35,7 @@ export const CANDIDATE: Step[] = [
       { name: "city", label: "City", autoComplete: "address-level2" },
       { name: "state", label: "State", autoComplete: "address-level1" },
       { name: "linkedin", label: "LinkedIn URL", type: "url", wide: true, placeholder: "https://www.linkedin.com/in/you" },
-      { name: "resume", label: "Resume", type: "file", required: true, wide: true, hint: "PDF, DOC or DOCX, up to 5 MB." },
+      { name: "resume", label: "Resume", type: "file", required: true, wide: true, hint: "PDF, DOC or DOCX, up to 4 MB." },
       { name: "consent", label: "I agree that Merit Group may store these details and contact me about roles.", type: "consent", required: true, wide: true },
     ],
   },

@@ -229,7 +229,7 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
       : !/^\S+@\S+\.\S+$/.test(email) ? "Enter a valid email address."
       : !file?.name ? "Choose your resume file."
       : !/\.(pdf|docx?)$/i.test(file.name) ? "The resume must be a PDF, DOC or DOCX file."
-      : file.size > 5 * 1024 * 1024 ? "The resume must be 5 MB or smaller."
+      : file.size > 4 * 1024 * 1024 ? "The resume must be 4 MB or smaller."
       : "";
     setError(message);
     if (message || !file || !j) return;
@@ -279,7 +279,7 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
             <button type="button" className="link" onClick={() => setOpen({ id: j.id, mode: "details" })}>← Back to job details</button>
             <label>Full name<input name="name" autoComplete="name" required /></label>
             <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
-            <label>Resume<span className="drop"><input name="resume" type="file" accept=".pdf,.doc,.docx" required /><small>PDF, DOC or DOCX, up to 5 MB</small></span></label>
+            <label>Resume<span className="drop"><input name="resume" type="file" accept=".pdf,.doc,.docx" required /><small>PDF, DOC or DOCX, up to 4 MB</small></span></label>
             {CONNECTED && <label><input name="consent" type="checkbox" value="true" required /> I consent to the processing of my application and resume for recruitment purposes.</label>}
             <p className="err" role="alert">{error}</p>
             <button className="btn btn--block" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit application"}</button>

@@ -10,7 +10,6 @@ From `backend`, using Node.js 22 or later
 2. Copy `.env.example` to `.env`.
 3. Set `DATABASE_URL` to the Supabase database connection string and `DIRECT_URL` to the direct connection string for migrations. For local development, `docker compose up -d` starts PostgreSQL using the example values.
 4. Set the Supabase project URL, backend service role key and resume bucket name in `.env`. Create the bucket in the Supabase project and keep it private.
-5. Set `ADMIN_TOKEN` to a long random value. The admin page asks for it.
 6. Run `npm run build`, `npm run db:migrate` and then `npm run dev`.
 
 7. In the site's folder, put `BACKEND_URL=http://127.0.0.1:4000` in `.env.local` and run `npm run dev`. Without `BACKEND_URL` the site runs as the demo.
@@ -28,7 +27,7 @@ Submissions are limited to 10 per address every 15 minutes. Requests arrive thro
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Check database connectivity |
-| GET | `/api/jobs` | List open jobs (`status=all` needs `Authorization: Bearer ADMIN_TOKEN`) |
+| GET | `/api/jobs` | List open jobs (`/api/admin-1/jobs` also lists draft and closed jobs, for Admin 1; it has no sign-in) |
 | GET | `/api/jobs/:id` | Get an open job |
 | POST | `/api/jobs/:id/applications` | Submit application and resume |
 | POST | `/api/resumes` | Submit a general resume |
@@ -36,7 +35,7 @@ Submissions are limited to 10 per address every 15 minutes. Requests arrive thro
 
 Jobs accept `q`, `industry`, `location`, `type`, `mode`, `level`, `limit` and `offset`. The response uses the job field names in the Next.js demo store.
 
-Applications and general resumes use multipart form data with `name`, `email`, `consent=true` and `resume` (PDF, DOC or DOCX, up to 5 MB). Optional fields include `phone`, `location`, `targetRole`, `skills` (comma separated), `experience`, `linkedinUrl` and `workAuthorization`.
+Applications and general resumes use multipart form data with `name`, `email`, `consent=true` and `resume` (PDF, DOC or DOCX, up to 4 MB). Optional fields include `phone`, `location`, `targetRole`, `skills` (comma separated), `experience`, `linkedinUrl` and `workAuthorization`.
 
 Inquiries use JSON with `name`, `company`, `email`, `industry`, `service` and `message`. Optional fields include `phone`, `role`, `employmentType`, `experience`, `location` and `source`.
 
