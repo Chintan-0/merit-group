@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CONNECTED } from "@/lib/backend";
 import { actions, type Data, type Industry, type Job, JOB_INDUSTRIES, JOB_TYPES, LEVELS, useStore, WORK_MODES } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { Arrow } from "./Arrow";
 import { Drawer } from "./Drawer";
+import { Select } from "./Select";
 import { useJobs } from "@/lib/useJobs";
 
 const industryKeys = Object.keys(JOB_INDUSTRIES) as Industry[];
@@ -71,7 +74,7 @@ export function Careers() {
         <div className="wrap">
           <p className="eyebrow eyebrow--teal">Careers</p>
           <h1>Find your next role</h1>
-          <p className="lead">Explore current opportunities across our industries.</p>
+          <p className="lead">{CONNECTED ? "Explore current opportunities across our industries." : "Sample vacancies that show how searching and applying work. They are not confirmed openings."}</p>
           <form
             className="search"
             role="search"
@@ -82,10 +85,7 @@ export function Careers() {
           >
             <label><span>Keyword</span><input type="search" placeholder="Job title or skill" value={f.q} onChange={(e) => change({ q: e.target.value })} /></label>
             <label><span>Location</span>
-              <select value={f.loc} onChange={(e) => change({ loc: e.target.value })}>
-                <option value="">All locations</option>
-                {locations.map((l) => <option key={l}>{l}</option>)}
-              </select>
+              <Select label="Location" value={f.loc} onChange={(loc) => change({ loc })} options={[{ value: "", label: "All locations" }, ...locations]} />
             </label>
             <button className="btn" type="submit">Search jobs</button>
           </form>
@@ -141,11 +141,12 @@ export function Careers() {
                 Saved jobs ({saved.length})
               </button>
               <label className="sort">Sort
-                <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                  <option value="new">Newest first</option>
-                  <option value="az">Title A to Z</option>
-                  <option value="exp">Least experience first</option>
-                </select>
+                <Select
+                  label="Sort"
+                  value={sort}
+                  onChange={setSort}
+                  options={[{ value: "new", label: "Newest first" }, { value: "az", label: "Title A to Z" }, { value: "exp", label: "Least experience first" }]}
+                />
               </label>
             </div>
             <div className="chips">
@@ -232,6 +233,10 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
       : "";
     setError(message);
     if (message || !file || !j) return;
+    if (!CONNECTED) {
+      setOpen({ id: j.id, mode: "done", applicant: actions.apply(name, email, j.id, file.name).id });
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetch("/api/jobs/" + j.id + "/applications", { method: "POST", body: values });
@@ -263,6 +268,7 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
             </>
           )}
           <button type="button" className="btn btn--block" onClick={() => setOpen({ id: j.id, mode: "apply" })}>Apply for this role</button>
+          {!CONNECTED && <p className="note">Sample vacancy, shown to demonstrate the application flow.</p>}
         </div>
       )}
       {open.mode === "apply" && (
@@ -274,9 +280,10 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
             <label>Full name<input name="name" autoComplete="name" required /></label>
             <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
             <label>Resume<span className="drop"><input name="resume" type="file" accept=".pdf,.doc,.docx" required /><small>PDF, DOC or DOCX, up to 5 MB</small></span></label>
-            <label><input name="consent" type="checkbox" value="true" required /> I consent to the processing of my application and resume for recruitment purposes.</label>
+            {CONNECTED && <label><input name="consent" type="checkbox" value="true" required /> I consent to the processing of my application and resume for recruitment purposes.</label>}
             <p className="err" role="alert">{error}</p>
             <button className="btn btn--block" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit application"}</button>
+            {!CONNECTED && <p className="note">Demo: your details stay in this browser. The file itself is not read or uploaded.</p>}
           </form>
         </>
       )}
@@ -285,7 +292,9 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
           <span>✓</span>
           <h3>Application submitted</h3>
           <p>Your application ID is <b>{open.applicant}</b>.</p>
-          <button className="btn" type="button" onClick={() => setOpen(null)}>Close <Arrow /></button>
+          {CONNECTED
+            ? <button className="btn" type="button" onClick={() => setOpen(null)}>Close <Arrow /></button>
+            : <Link className="btn" href="/portal">Track it in the portal <Arrow /></Link>}
         </div>
       )}
     </Drawer>

@@ -62,3 +62,34 @@ test('inquiry is persisted through Prisma', async () => {
     assert.equal((await response.json() as { reference: string }).reference, 'inquiry');
   });
 });
+
+test('all jobs need the admin key', async () => {
+  const prisma = { job: { count: async () => 0, findMany: async () => [] } };
+  const server = createApp({ prisma: prisma as unknown as PrismaClient, storage, adminToken: 'key' }).listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('No address');
+  const url = 'http://127.0.0.1:' + address.port + '/api/jobs?status=all';
+  try {
+    assert.equal((await fetch(url)).status, 401);
+    assert.equal((await fetch(url, { headers: { Authorization: 'Bearer wrong' } })).status, 401);
+    assert.equal((await fetch(url, { headers: { Authorization: 'Bearer key' } })).status, 200);
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
+});
+test('a renamed file is not accepted as a resume', async () => {
+  await withApp({}, storage, async base => {
+    const form = new FormData();
+    form.set('name', 'Test');
+    form.set('email', 'test@example.com');
+    form.set('consent', 'true');
+    form.set('resume', new Blob(['not a pdf'], { type: 'application/pdf' }), 'resume.pdf');
+    assert.equal((await fetch(base + '/api/resumes', { method: 'POST', body: form })).status, 400);
+  });
+});
+test('submissions are rate limited', async () => {
+  await withApp({}, storage, async base => {
+    const post = () => fetch(base + '/api/inquiries', { method: 'POST' });
+    for (let i = 0; i < 10; i++) assert.equal((await post()).status, 400);
+    assert.equal((await post()).status, 429);
+  });
+});

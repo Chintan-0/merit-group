@@ -2,6 +2,7 @@
 
 import { type Industry } from "@/lib/store";
 import { useJobs } from "@/lib/useJobs";
+import { CONNECTED } from "@/lib/backend";
 
 export function IndustryJobs({ industry }: { industry: Industry }) {
   const { jobs, error } = useJobs();
@@ -20,7 +21,7 @@ export function IndustryJobs({ industry }: { industry: Industry }) {
         </article>
       ))}
       {error && <p role="alert">{error}</p>}
-      {jobs && !list.length && <p className="muted">No roles are open in this industry right now.</p>}
+      {jobs && !list.length && <p className="muted">No {CONNECTED ? "" : "sample "}roles are open in this industry right now.</p>}
     </div>
   );
 }

@@ -9,17 +9,26 @@ From `backend`, using Node.js 22 or later
 1. Run `npm ci`.
 2. Copy `.env.example` to `.env`.
 3. Set `DATABASE_URL` to the Supabase database connection string and `DIRECT_URL` to the direct connection string for migrations. For local development, `docker compose up -d` starts PostgreSQL using the example values.
-4. Set the Supabase project URL, backend service role key and resume bucket name in `.env`. Create the bucket in the Supabase project.
-5. Run `npm run build`, `npm run db:migrate` and then `npm run dev`.
+4. Set the Supabase project URL, backend service role key and resume bucket name in `.env`. Create the bucket in the Supabase project and keep it private.
+5. Set `ADMIN_TOKEN` to a long random value. The admin page asks for it.
+6. Run `npm run build`, `npm run db:migrate` and then `npm run dev`.
+
+7. In the site's folder, put `BACKEND_URL=http://127.0.0.1:4000` in `.env.local` and run `npm run dev`. Without `BACKEND_URL` the site runs as the demo.
 
 The API listens on port 4000 by default. Run `npm run build` to generate Prisma Client and compile TypeScript. Run `npm start` to start the compiled API.
+
+## Hosting
+
+Run `npm ci`, `npm run build`, `npm run db:migrate` and `npm start` on a Node server. Set the keys from `.env.example` there, with `HOST=0.0.0.0`, and serve it over HTTPS. Then set `BACKEND_URL` to its address in Vercel and redeploy.
+
+Submissions are limited to 10 per address every 15 minutes. Requests arrive through Vercel, so set `TRUST_PROXY` to the number of proxies in front of the API and confirm that two different visitors are limited separately.
 
 ## API
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Check database connectivity |
-| GET | `/api/jobs` | List open jobs |
+| GET | `/api/jobs` | List open jobs (`status=all` needs `Authorization: Bearer ADMIN_TOKEN`) |
 | GET | `/api/jobs/:id` | Get an open job |
 | POST | `/api/jobs/:id/applications` | Submit application and resume |
 | POST | `/api/resumes` | Submit a general resume |
@@ -37,4 +46,4 @@ Import draft jobs with `npm run jobs:import -- examples/jobs.json`. Publish only
 
 Run `npm test` for API tests with simulated dependencies. Live database migrations and storage uploads require configured services.
 
-The Next.js app still uses its demo store. Connect the forms and careers pages to this API in a subsequent step. Recruiter management, candidate tracking, interviews, offers and notifications remain to be implemented. Consent is recorded as `draft-v1` until approved wording is available.
+With `BACKEND_URL` set, the site's careers pages, application form, inquiry form and admin page use this API. Sign in, the portal and the home page's featured jobs still use samples. Recruiter management, candidate tracking, interviews, offers and notifications remain to be implemented. Consent is recorded as `draft-v1` until approved wording is available.

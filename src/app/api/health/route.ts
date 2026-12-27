@@ -1,5 +1,6 @@
 export async function GET() {
-  const backend = process.env.BACKEND_URL || "http://127.0.0.1:4000";
+  const backend = process.env.BACKEND_URL?.replace(/\/+$/, "");
+  if (!backend) return Response.json({ ok: true, time: new Date().toISOString() });
   try {
     const response = await fetch(backend + "/api/health", { cache: "no-store", signal: AbortSignal.timeout(5000) });
     const body = await response.json();

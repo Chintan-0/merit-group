@@ -1,6 +1,7 @@
-import express, { type ErrorRequestHandler } from 'express';
+import express, { type ErrorRequestHandler, type Request } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { Prisma, type PrismaClient, type Job } from '@prisma/client';
 import type { ResumeStorage } from './storage.js';
@@ -32,6 +33,17 @@ function uuid(value: unknown): string {
     throw new RequestError(400, 'Invalid ID');
   return value;
 }
+// The file name and declared type come from the sender, so check the first bytes too.
+const signatures: Record<string, number[]> = {
+  '.pdf': [0x25, 0x50, 0x44, 0x46, 0x2d],
+  '.doc': [0xd0, 0xcf, 0x11, 0xe0],
+  '.docx': [0x50, 0x4b, 0x03, 0x04]
+};
+const digest = (value: string) => createHash('sha256').update(value).digest();
+function isAdmin(req: Request, token: string | undefined): boolean {
+  const sent = req.get('authorization') || '';
+  return !!token && sent.startsWith('Bearer ') && timingSafeEqual(digest(sent.slice(7)), digest(token));
+}
 function jobView(job: Job) {
   return { id: job.id, title: job.title, industry: job.industry, location: job.location,
     exp: job.experience, type: job.employmentType, mode: job.workMode, level: job.level,
@@ -39,9 +51,16 @@ function jobView(job: Job) {
     days: Math.max(0, Math.floor((Date.now() - job.createdAt.getTime()) / 86400000)) };
 }
 
-export function createApp({ prisma, storage }: { prisma: PrismaClient; storage: ResumeStorage }) {
+type Options = { prisma: PrismaClient; storage: ResumeStorage; adminToken?: string; trustProxy?: number };
+
+export function createApp({ prisma, storage, adminToken, trustProxy = 0 }: Options) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', trustProxy);
+  const limiter = (limit: number) => rateLimit({ windowMs: 15 * 60 * 1000, limit,
+    standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Try again later.' } });
+  const submissions = limiter(10);
+  const adminAttempts = limiter(60);
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/health', async (_req, res) => {
     await prisma.$queryRaw`SELECT 1`;
@@ -51,7 +70,8 @@ export function createApp({ prisma, storage }: { prisma: PrismaClient; storage: 
     await prisma.$queryRaw`SELECT 1`;
     res.json({ status: 'ok', database: 'connected', checkedAt: new Date().toISOString() });
   });
-  app.get('/api/jobs', async (req, res) => {
+  app.get('/api/jobs', (req, res, next) => req.query.status === 'all' ? adminAttempts(req, res, next) : next(), async (req, res) => {
+    if (req.query.status === 'all' && !isAdmin(req, adminToken)) throw new RequestError(401, 'Admin access key required');
     const status = req.query.status === 'all' ? undefined : 'open';
     if (req.query.status !== undefined && req.query.status !== 'all' && req.query.status !== 'open')
       throw new RequestError(400, 'Invalid status');
@@ -91,6 +111,7 @@ export function createApp({ prisma, storage }: { prisma: PrismaClient; storage: 
     const ext = path.extname(file.originalname).toLowerCase();
     if (!extensions.has(ext) || !mimeTypes.has(file.mimetype)) throw new RequestError(400, 'Use a PDF, DOC or DOCX resume');
     if (body.consent !== 'true') throw new RequestError(400, 'Consent is required');
+    if (!signatures[ext].every((byte, i) => file.buffer[i] === byte)) throw new RequestError(400, 'The resume file is not a valid PDF, DOC or DOCX');
     const candidate = {
       name: required(body.name, 'name', 120), email: email(body.email),
       phone: field(body.phone, 'phone', 40, false), location: field(body.location, 'location', 120, false),
@@ -127,20 +148,22 @@ export function createApp({ prisma, storage }: { prisma: PrismaClient; storage: 
       throw error;
     }
   }
-  app.post('/api/jobs/:id/applications', upload.single('resume'), async (req, res) => {
+  app.post('/api/jobs/:id/applications', submissions, upload.single('resume'), async (req, res) => {
     const reference = await submit(req.body, req.file, uuid(req.params.id));
     res.status(201).json({ reference });
   });
-  app.post('/api/resumes', upload.single('resume'), async (req, res) => {
+  app.post('/api/resumes', submissions, upload.single('resume'), async (req, res) => {
     const reference = await submit(req.body, req.file);
     res.status(201).json({ reference });
   });
-  app.post('/api/inquiries', async (req, res) => {
+  app.post('/api/inquiries', submissions, async (req, res) => {
     const b = req.body || {};
     const industry = required(b.industry, 'industry');
     if (!industries.includes(industry)) throw new RequestError(400, 'Invalid industry');
+    // Job seekers use the same form and have no company.
+    const seeker = b.source === 'job-seeker';
     const inquiry = await prisma.inquiry.create({ data: {
-      name: required(b.name, 'name', 120), company: required(b.company, 'company', 160),
+      name: required(b.name, 'name', 120), company: seeker ? 'Job seeker' : required(b.company, 'company', 160),
       email: email(b.email), phone: field(b.phone, 'phone', 40, false), industry,
       service: required(b.service, 'service', 120), role: field(b.role, 'role', 160, false),
       employmentType: field(b.employmentType, 'employment type', 80, false),
