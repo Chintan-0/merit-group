@@ -161,6 +161,7 @@ export function MeritFlow() {
         {NAV.map(([group, all]) => [group, all.filter(([key]) => sees(key))] as const).filter(([, items]) => items.length).map(([group, items]) => <div key={group}><p>{group}</p>{items.map(([key, label, Icon]) => <a key={key} href={"#" + key} aria-current={view === key ? "page" : undefined}><Icon size={17} aria-hidden />{label}</a>)}</div>)}
       </nav>
       <div className="a5-side-foot">
+        <a href={asset("/careers/")} target="_blank" rel="noopener" title="Opens the website in a new tab"><ExternalLink size={17} aria-hidden />View careers page</a>
         <a href="#settings" aria-current={view === "settings" ? "page" : undefined}><Cog size={17} aria-hidden />Settings</a>
         <div className="a5-me"><Avatar name={me.name} /><span><b>{me.name}</b><small>{ROLE_NAMES[me.role]}</small></span><button className="a5-icon" onClick={signOut} aria-label="Sign out"><LogOut size={16} aria-hidden /></button></div>
       </div>
@@ -174,7 +175,6 @@ export function MeritFlow() {
         <div className="a5-crumb">{crumb ? <><a href={"#" + view}>{title}</a><span>/</span><b>{crumb}</b></> : <b>{title}</b>}</div>
         {!live && <span className="a5-demo">Demo data</span>}
         <GlobalSearch db={db} go={store.go} open={setPanel} />
-        <a className="a5-btn a5-site" href={asset("/careers/")} target="_blank" rel="noopener" title="Opens the website in a new tab" aria-label="View careers page, opens in a new tab"><ExternalLink size={15} aria-hidden /><span>View careers page</span></a>
         <Menu label="Quick actions" trigger={<><Plus size={16} aria-hidden /><span>Quick</span></>} actions={[
           { label: "Add a job", run: () => store.go("jobs/new") },
           { label: "Add a candidate", run: () => setModal({ kind: "candidate" }) },
