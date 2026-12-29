@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ROLE_NAMES, useSession } from "../api/session";
 import { Avatar, Badge, Dialog, Head, Menu, Table, useStore } from "../ui";
 import { Select } from "../controls";
+import { Busy, Skeleton } from "../loaders";
 
 type Person = { id: string; name: string; email: string; role: string; active: boolean };
 
@@ -24,10 +25,14 @@ export function LiveTeam() {
   }, [api]);
   useEffect(load, [load]);
 
-  const update = (id: string, change: object) =>
-    api<{ warning?: string }>("team/" + id, "PATCH", change)
+  const [saving, setSaving] = useState(false);
+  const update = (id: string, change: object) => {
+    setSaving(true);
+    return api<{ warning?: string }>("team/" + id, "PATCH", change)
       .then((r) => { toast(r.warning ?? "Updated"); load(); })
-      .catch((e: Error) => toast(e.message));
+      .catch((e: Error) => toast(e.message, true))
+      .finally(() => setSaving(false));
+  };
 
   const invite = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -43,7 +48,8 @@ export function LiveTeam() {
       <button className="a5-btn a5-btn--main" onClick={() => { setInviteError(""); setInviting(true); }}><Plus size={15} aria-hidden />Invite member</button>
     </Head>
     {error && <p className="a5-error" role="alert">{error} <button className="a5-btn" onClick={load}>Try again</button></p>}
-    {!team && !error && <p className="a5-muted" role="status">Loading the team…</p>}
+    {!team && !error && <Skeleton view="team" label="Loading the team…" />}
+    <Busy label={saving ? "Saving…" : ""} />
     {team && <Table rows={team} empty="No team members." columns={[
       { label: "Name", cell: (u) => <span className="a5-who"><Avatar name={u.name} /><span><b>{u.name}</b><small>{u.email}</small></span></span> },
       { label: "Role", cell: (u) => ROLE_NAMES[u.role] },

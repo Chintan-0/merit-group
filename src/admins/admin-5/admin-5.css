@@ -248,7 +248,11 @@
 @media(prefers-reduced-motion:reduce){.a5-spin{animation-duration:2s}}
 .a5-card{position:relative}
 html[data-a5-returning] .a5-signin .a5-card>*{visibility:hidden}
-html[data-a5-returning] .a5-signin .a5-card::after{content:"Checking your sign-in…";position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.a5-splash{display:none;position:fixed;inset:0;z-index:5;place-content:center;justify-items:center;gap:18px;background:#f5f7fb;color:var(--mute)}
+.a5-splash img{width:54px;height:auto}
+.a5 .a5-splash p{margin:0}
+.a5-splash .a5-spin{width:24px;height:24px;border-color:#d8e1fa;border-top-color:var(--blue)}
+html[data-a5-returning] .a5-signin .a5-splash,.a5-signin.is-checking .a5-splash{display:grid}
 .a5-invite{display:flex;gap:11px;margin-top:18px;padding:13px 15px;border-radius:12px;background:#f3f6fe;border:1px solid #e1e8fb}
 .a5-invite svg{flex:none;margin-top:1px;color:var(--blue)}
 .a5-invite p{margin:0;color:var(--mute)}
@@ -320,3 +324,28 @@ body:has(.a5-signin) .adsw{display:none}
 .a5 .a5-select:has(>[aria-invalid="true"])>.a5-select-btn,.a5 .a5-date:has(>[aria-invalid="true"])>.a5-select-btn,.a5 .a5-file:has(>[aria-invalid="true"]){border-color:#d0453c}
 /* clear of the design switcher while that is still on the page */
 body:has(.adsw) .a5 .a5-toast{bottom:68px}
+/* the scrollbar gutter takes the page colour, so no white strip beside the loader */
+html:has(.a5-signin){background:#f5f7fb}
+
+/* loaders (loaders.tsx) */
+.a5-work{position:relative}
+.a5-progress{position:absolute;left:0;top:0;z-index:30;width:100%;height:2.5px;overflow:hidden;pointer-events:none}
+.a5-progress::after{content:"";display:block;width:35%;height:100%;border-radius:99px;background:var(--blue);animation:a5slide 1s ease-in-out infinite}
+@keyframes a5slide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.a5-skeleton{display:grid;gap:14px;animation:a5fade .2s ease-out}
+.a5-skel-head{display:grid;gap:8px}
+.a5-skel-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.a5-skel-card{display:grid;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.a5-skel-row{display:flex;align-items:center;gap:6%;padding:7px 0;border-bottom:1px solid var(--line)}
+.a5-skel-row:last-child{border-bottom:0}
+.a5-bone{display:block;border-radius:6px;background:linear-gradient(90deg,#edf0f5 25%,#f8f9fc 45%,#edf0f5 65%);background-size:300% 100%;animation:a5shine 1.3s linear infinite}
+.a5-bone--round{flex:none;width:28px;height:28px;border-radius:50%;margin-right:-3%}
+@keyframes a5shine{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes a5fade{from{opacity:0}}
+.a5 .a5-busy{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;place-content:center;background:rgba(244,246,250,.4);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);cursor:progress}
+.a5 .a5-busy:popover-open{display:grid;animation:a5fade .2s ease-out .25s both}
+.a5-busy>div{display:flex;align-items:center;gap:12px;padding:16px 22px;border:1px solid rgba(255,255,255,.8);border-radius:16px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 18px 48px -18px #14243d59;color:var(--ink);font-size:.9rem}
+.a5-ring{width:22px;height:22px;border:2.5px solid #d8e1fa;border-top-color:var(--blue);border-radius:50%;animation:a5spin .7s linear infinite}
+.a5-splash{background:radial-gradient(60% 50% at 20% 20%,#dfe8ff,transparent),radial-gradient(50% 50% at 85% 80%,#e3e9f7,transparent),#f5f7fb}
+@media(max-width:700px){.a5-skel-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.a5-bone,.a5-progress::after{animation:none}}

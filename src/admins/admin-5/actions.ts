@@ -70,12 +70,13 @@ export function demoActions(change: Change, me: string, toast: (m: string) => vo
 }
 
 type Api = <T>(path: string, method?: string, body?: unknown) => Promise<T>;
-export function liveActions(api: Api, reload: () => Promise<void>, toast: (m: string, bad?: boolean) => void): Actions {
+export function liveActions(api: Api, reload: () => Promise<void>, toast: (m: string, bad?: boolean) => void, busy: (label: string, on: boolean) => void): Actions {
   // runs a change, shows what happened, and reloads either way
-  const run = async (work: () => Promise<unknown>, done: string) => {
+  const run = async (work: () => Promise<unknown>, done: string, label = "Saving…") => {
+    busy(label, true);
     try { await work(); toast(done); return true; }
     catch (e) { toast((e as Error).message, true); return false; }
-    finally { await reload(); }
+    finally { await reload(); busy(label, false); }
   };
   const form = (file: File) => { const f = new FormData(); f.set("resume", file); f.set("consent", "true"); return f; };
   return {
@@ -91,16 +92,18 @@ export function liveActions(api: Api, reload: () => Promise<void>, toast: (m: st
         created = true;
         if (resume) await api(`candidates/${id}/resumes`, "POST", form(resume));
         if (jobId) await api(`candidates/${id}/applications`, "POST", { jobId });
-      }, "Candidate added").then((ok) => ok || created);
+      }, "Candidate added", resume ? "Uploading resume…" : "Saving…").then((ok) => ok || created);
     },
-    addResume: (id, resume) => run(() => api(`candidates/${id}/resumes`, "POST", form(resume)), "Resume added"),
+    addResume: (id, resume) => run(() => api(`candidates/${id}/resumes`, "POST", form(resume)), "Resume added", "Uploading resume…"),
     apply: (id, jobId) => { run(() => api(`candidates/${id}/applications`, "POST", { jobId }), "Application added"); },
     openResume: async (resumeId) => {
+      busy("Preparing download…", true);
       try {
         const { url } = await api<{ url: string }>(`resumes/${resumeId}/link`);
         // the link downloads the file, so the page stays where it is
         window.location.assign(url);
       } catch (e) { toast((e as Error).message, true); }
+      busy("Preparing download…", false);
     },
     saveJob: (id, values, publish) => run(async () => {
       if (id === "new") return api("jobs", "POST", { ...values, status: publish ? "open" : "draft" });

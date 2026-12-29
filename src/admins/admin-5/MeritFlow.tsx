@@ -9,6 +9,7 @@ import { type Db, SAMPLE, TODAY } from "./data";
 import { demoActions, liveActions } from "./actions";
 import { appRef, Avatar, Ctx, date, Dialog, Empty, lookup, Menu, type Modal, type Panel, type Store, when } from "./ui";
 import { useFormMessages } from "./controls";
+import { Busy, Skeleton } from "./loaders";
 import { Modals, Panels } from "./panels";
 import { Overview } from "./screens/Overview";
 import { Applications } from "./screens/Applications";
@@ -71,6 +72,14 @@ export function MeritFlow() {
   const [message, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
   const setMessage = useCallback((text: string, bad = false) => setNotice({ text, bad }), []);
   const rootRef = useRef<HTMLDivElement>(null);
+  // what is being saved right now, and whether fresh records are on their way
+  const [working, setWorking] = useState<string[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const busy = useCallback((label: string, on: boolean) => setWorking((all) => {
+    if (on) return [...all, label];
+    const at = all.lastIndexOf(label);
+    return at < 0 ? all : all.filter((_, i) => i !== at);
+  }), []);
   useFormMessages(rootRef);
   const [drawer, setDrawer] = useState(false);
   // what each person is offered; the server is what actually refuses
@@ -106,12 +115,14 @@ export function MeritFlow() {
 
   const reload = useCallback(async () => {
     if (!live) return;
+    setRefreshing(true);
     try {
       const data = await api<Partial<Db>>("data");
       setDb({ ...EMPTY, ...data, users: (data.users ?? []).map((u) => ({ ...u, role: ROLE_NAMES[u.role] as Db["users"][number]["role"] })) });
       setLoadError("");
     } catch (e) { setLoadError((e as Error).message); }
     setLoading(false);
+    setRefreshing(false);
   }, [live, api]);
   // loaded again on each screen change, so new website applications show up
   const screenName = path.split("/")[0];
@@ -120,7 +131,7 @@ export function MeritFlow() {
   const change: Store["change"] = (fn, note) => { setDb((old) => { const d = structuredClone(old); fn(d); return d; }); if (note) setMessage(note); };
   const store: Store = {
     db, today, live, change,
-    act: live ? liveActions(api, reload, setMessage) : demoActions(change, me.name, setMessage),
+    act: live ? liveActions(api, reload, setMessage, busy) : demoActions(change, me.name, setMessage),
     go: (to) => { setPanel(null); window.location.hash = to; },
     open: setPanel,
     show: setModal,
@@ -157,6 +168,7 @@ export function MeritFlow() {
     <button className="a5-scrim" aria-label="Close menu" onClick={() => setDrawer(false)} />
 
     <div className="a5-work">
+      {refreshing && !loading && <div className="a5-progress" aria-hidden />}
       <header className="a5-top">
         <button className="a5-icon a5-burger" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><MenuIcon size={19} aria-hidden /></button>
         <div className="a5-crumb">{crumb ? <><a href={"#" + view}>{title}</a><span>/</span><b>{crumb}</b></> : <b>{title}</b>}</div>
@@ -173,7 +185,7 @@ export function MeritFlow() {
       </header>
       <main ref={mainRef} key={view}>
         {loadError && <p className="a5-error" role="alert">{loadError} <button className="a5-btn" onClick={reload}>Try again</button></p>}
-        {loading && view !== "team" ? <p className="a5-muted" role="status">Loading…</p>
+        {loading && view !== "team" ? <Skeleton view={view} />
           : live && LATER.includes(view) ? <Empty>{TITLES[view]} is not connected yet. It comes in a later phase.</Empty> : screen}
       </main>
     </div>
@@ -187,6 +199,7 @@ export function MeritFlow() {
         <div className="a5-row a5-row--end"><button type="button" className="a5-btn" onClick={() => setAsk(null)}>Keep as is</button><button className={"a5-btn " + (/Reject|Deactivate|Cancel|Close/.test(ask.action) ? "a5-btn--danger" : "a5-btn--main")}>{ask.action}</button></div>
       </form>
     </Dialog>}
+    <Busy label={working.at(-1) ?? ""} />
     <div ref={toastRef} className={"a5-toast" + (message?.bad ? " is-bad" : "")} popover="manual" role={message?.bad ? "alert" : "status"}>
       {message && <>{message.bad ? <CircleAlert size={18} aria-hidden /> : <CircleCheck size={18} aria-hidden />}<span>{message.text}</span><button className="a5-icon" onClick={() => setNotice(null)} aria-label="Dismiss"><X size={15} aria-hidden /></button></>}
     </div>

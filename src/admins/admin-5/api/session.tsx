@@ -192,7 +192,13 @@ export function SignInGate({ children }: { children: ReactNode }) {
     {busy ? <><span className="a5-spin" aria-hidden /> {waiting}</> : label}
   </button>;
 
-  return <div className="a5 a5-signin">
+  return <div className={"a5 a5-signin" + (view === "loading" ? " is-checking" : "")}>
+    {/* covers the form while a signed-in person is being checked */}
+    <div className="a5-splash" role="status">
+      <img src={asset("/assets/logo/logo-mark.png")} alt="" />
+      <span className="a5-spin" aria-hidden />
+      <p>{note || "Opening your workspace…"}</p>
+    </div>
     <aside className="a5-brand">
       <img src={asset("/assets/logo/logo-footer.png")} width={420} height={314} alt="Merit, Excellence Across Industries" />
       <div>
