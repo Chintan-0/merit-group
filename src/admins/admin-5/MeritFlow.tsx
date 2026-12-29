@@ -2,7 +2,7 @@
 
 // Merit Flow (Admin 5): a quiet recruitment workspace. A design prototype on demo data; nothing is saved or sent.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, Briefcase, CircleAlert, CircleCheck, CalendarDays, FileCheck, FileText, Inbox, LayoutDashboard, LogOut, type LucideIcon, Menu as MenuIcon, Plus, Search, Settings as Cog, ShieldCheck, Users, Workflow, X } from "lucide-react";
+import { Bell, Briefcase, CircleAlert, CircleCheck, CalendarDays, ExternalLink, FileCheck, FileText, Inbox, LayoutDashboard, LogOut, type LucideIcon, Menu as MenuIcon, Plus, Search, Settings as Cog, ShieldCheck, Users, Workflow, X } from "lucide-react";
 import { asset } from "@/lib/site";
 import { ROLE_NAMES, useSession } from "./api/session";
 import { type Db, SAMPLE, TODAY } from "./data";
@@ -174,6 +174,7 @@ export function MeritFlow() {
         <div className="a5-crumb">{crumb ? <><a href={"#" + view}>{title}</a><span>/</span><b>{crumb}</b></> : <b>{title}</b>}</div>
         {!live && <span className="a5-demo">Demo data</span>}
         <GlobalSearch db={db} go={store.go} open={setPanel} />
+        <a className="a5-btn a5-site" href={asset("/careers/")} target="_blank" rel="noopener" title="Opens the website in a new tab" aria-label="View careers page, opens in a new tab"><ExternalLink size={15} aria-hidden /><span>View careers page</span></a>
         <Menu label="Quick actions" trigger={<><Plus size={16} aria-hidden /><span>Quick</span></>} actions={[
           { label: "Add a job", run: () => store.go("jobs/new") },
           { label: "Add a candidate", run: () => setModal({ kind: "candidate" }) },
