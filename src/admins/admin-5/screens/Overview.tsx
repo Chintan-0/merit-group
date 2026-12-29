@@ -2,15 +2,17 @@
 
 // What needs attention today: four small figures, a short to-do list, activity and the next interviews.
 import { CalendarDays, ChevronRight, ClipboardList, FileCheck, FileText, Inbox, type LucideIcon, Plus, Video } from "lucide-react";
-import { TODAY } from "../data";
+import { useSession } from "../api/session";
 import { Avatar, date, Head, lookup, useStore, when } from "../ui";
 
 export function Overview() {
-  const { db, go, open } = useStore();
+  const { db, go, open, today, live } = useStore();
+  const { me } = useSession();
+  const hour = live ? new Date().getHours() : 9;
   const openJobs = db.jobs.filter((j) => j.status === "open").length;
   const fresh = db.applications.filter((a) => a.outcome === "active" && a.stage === "Applied").length;
-  const booked = db.interviews.filter((i) => i.status === "scheduled" && i.when >= TODAY).sort((a, b) => a.when.localeCompare(b.when));
-  const owed = db.interviews.filter((i) => i.status !== "cancelled" && i.when < TODAY && !i.feedback).length;
+  const booked = db.interviews.filter((i) => i.status === "scheduled" && i.when >= today).sort((a, b) => a.when.localeCompare(b.when));
+  const owed = db.interviews.filter((i) => i.status !== "cancelled" && i.when < today && !i.feedback).length;
   const offers = db.offers.filter((o) => o.status === "draft" || o.status === "sent").length;
   const unread = db.inquiries.filter((q) => q.status === "New").length;
   const s = (n: number) => (n === 1 ? "" : "s");
@@ -26,7 +28,7 @@ export function Overview() {
   const feed = db.applications.flatMap((a) => a.history.map((h) => ({ ...h, id: a.id }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
 
   return <>
-    <Head title="Good morning, Alex." note={"Here’s your recruitment activity for " + new Date(TODAY).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }) + "."}>
+    <Head title={`Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}, ${me.name.split(" ")[0]}.`} note={"Here’s your recruitment activity for " + new Date(today).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }) + "."}>
       <button className="a5-btn a5-btn--main" onClick={() => go("jobs/new")}><Plus size={15} aria-hidden />Add a job</button>
     </Head>
 

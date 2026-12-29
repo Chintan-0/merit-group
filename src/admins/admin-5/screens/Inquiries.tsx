@@ -6,7 +6,7 @@ import { INQUIRY_STATUSES, type InquiryStatus } from "../data";
 import { Avatar, date, Empty, Head, SearchBox, Tabs, useStore } from "../ui";
 
 export function Inquiries() {
-  const { db, change, open } = useStore();
+  const { db, act, open } = useStore();
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const rows = db.inquiries.filter((q) => (status === "all" || q.status === status) && (q.company + " " + q.name + " " + q.service).toLowerCase().includes(search.toLowerCase())).sort((a, b) => b.received.localeCompare(a.received));
@@ -23,7 +23,7 @@ export function Inquiries() {
         <span className="a5-inbox-msg"><b>{q.service}</b><small>{q.message}</small></span>
         <time>{date(q.received)}</time>
       </button>
-      <select value={q.status} aria-label={"Status of " + q.company} onChange={(e) => change((d) => { d.inquiries.find((x) => x.id === q.id)!.status = e.target.value as InquiryStatus; }, "Status updated")}>{INQUIRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+      <select value={q.status} aria-label={"Status of " + q.company} onChange={(e) => act.setInquiry(q.id, { status: e.target.value as InquiryStatus })}>{INQUIRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
     </li>)}</ul> : <Empty>No inquiries with this status.</Empty>}
   </>;
 }

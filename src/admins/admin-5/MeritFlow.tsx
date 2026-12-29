@@ -1,11 +1,13 @@
 "use client";
 
 // Merit Flow (Admin 5): a quiet recruitment workspace. A design prototype on demo data; nothing is saved or sent.
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, Briefcase, CalendarDays, FileCheck, FileText, Inbox, LayoutDashboard, LogOut, type LucideIcon, Menu as MenuIcon, Plus, Search, Settings as Cog, ShieldCheck, Users, Workflow } from "lucide-react";
 import { asset } from "@/lib/site";
+import { ROLE_NAMES, useSession } from "./api/session";
 import { type Db, SAMPLE, TODAY } from "./data";
-import { appRef, Avatar, Ctx, date, Dialog, lookup, Menu, type Modal, type Panel, type Store, when } from "./ui";
+import { demoActions, liveActions } from "./actions";
+import { appRef, Avatar, Ctx, date, Dialog, Empty, lookup, Menu, type Modal, type Panel, type Store, when } from "./ui";
 import { Modals, Panels } from "./panels";
 import { Overview } from "./screens/Overview";
 import { Applications } from "./screens/Applications";
@@ -16,6 +18,7 @@ import { Interviews } from "./screens/Interviews";
 import { Inquiries } from "./screens/Inquiries";
 import { Offers } from "./screens/Offers";
 import { Settings, Team } from "./screens/Team";
+import { LiveTeam } from "./screens/LiveTeam";
 
 type Nav = [id: string, label: string, icon: LucideIcon];
 const NAV: [group: string, items: Nav[]][] = [
@@ -23,6 +26,9 @@ const NAV: [group: string, items: Nav[]][] = [
   ["Recruitment", [["pipeline", "Pipeline", Workflow], ["interviews", "Interviews", CalendarDays], ["inquiries", "Inquiries", Inbox]]],
   ["Management", [["offers", "Offers & Onboarding", FileCheck], ["team", "Team", ShieldCheck]]],
 ];
+const EMPTY: Db = { jobs: [], candidates: [], applications: [], inquiries: [], interviews: [], users: [], templates: [], outbox: [], offers: [] };
+// these arrive with a later phase, so signed in they say so instead of showing made-up records
+const LATER = ["interviews", "offers"];
 const TITLES = Object.fromEntries([...NAV.flatMap((g) => g[1]).map(([id, label]) => [id, label]), ["settings", "Settings"]]);
 
 function GlobalSearch({ db, go, open }: { db: Db; go: Store["go"]; open: Store["open"] }) {
@@ -51,13 +57,21 @@ function GlobalSearch({ db, go, open }: { db: Db; go: Store["go"]; open: Store["
 }
 
 export function MeritFlow() {
-  const [db, setDb] = useState<Db>(SAMPLE);
+  const session = useSession();
+  const { me, live, api } = session;
+  const today = live ? new Date().toLocaleDateString("en-CA") : TODAY;
+  const [db, setDb] = useState<Db>(live ? EMPTY : SAMPLE);
+  const [loading, setLoading] = useState(live);
+  const [loadError, setLoadError] = useState("");
   const [path, setPath] = useState("overview");
   const [panel, setPanel] = useState<Panel | null>(null);
   const [modal, setModal] = useState<Modal | null>(null);
-  const [ask, setAsk] = useState<{ title: string; action: string; run: () => void } | null>(null);
+  const [ask, setAsk] = useState<{ title: string; action: string; run: (reason?: string) => void; reason?: "required" | "optional" } | null>(null);
   const [message, setMessage] = useState("");
   const [drawer, setDrawer] = useState(false);
+  // what each person is offered; the server is what actually refuses
+  const sees = (key: string) => !session.live || (key === "team" ? me.capabilities.includes("team.manage")
+    : me.role !== "interviewer" || key === "overview" || key === "interviews" || key === "settings");
   const toastRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
 
@@ -85,39 +99,54 @@ export function MeritFlow() {
     return () => window.clearTimeout(t);
   }, [message]);
 
+  const reload = useCallback(async () => {
+    if (!live) return;
+    try {
+      const data = await api<Partial<Db>>("data");
+      setDb({ ...EMPTY, ...data, users: (data.users ?? []).map((u) => ({ ...u, role: ROLE_NAMES[u.role] as Db["users"][number]["role"] })) });
+      setLoadError("");
+    } catch (e) { setLoadError((e as Error).message); }
+    setLoading(false);
+  }, [live, api]);
+  // loaded again on each screen change, so new website applications show up
+  const screenName = path.split("/")[0];
+  useEffect(() => { reload(); }, [reload, screenName]);
+
+  const change: Store["change"] = (fn, note) => { setDb((old) => { const d = structuredClone(old); fn(d); return d; }); if (note) setMessage(note); };
   const store: Store = {
-    db,
-    change: (fn, note) => { setDb((old) => { const d = structuredClone(old); fn(d); return d; }); if (note) setMessage(note); },
+    db, today, live, change,
+    act: live ? liveActions(api, reload, setMessage) : demoActions(change, me.name, setMessage),
     go: (to) => { setPanel(null); window.location.hash = to; },
     open: setPanel,
     show: setModal,
-    confirm: (title, action, run) => setAsk({ title, action, run }),
+    confirm: (title, action, run, reason) => setAsk({ title, action, run, reason }),
     toast: setMessage,
   };
 
-  const [view, id] = path.split("/");
+  const [asked, id] = path.split("/");
+  const view = sees(asked) ? asked : "overview";
   const screen = view === "candidates" && id ? <Profile key={id} id={id} />
     : view === "jobs" && id ? <JobForm key={id} id={id} />
-    : { overview: <Overview />, applications: <Applications />, candidates: <Candidates />, jobs: <Jobs />, pipeline: <Pipeline />, interviews: <Interviews />, inquiries: <Inquiries />, offers: <Offers />, team: <Team />, settings: <Settings /> }[view] ?? <Overview />;
+    : { overview: <Overview />, applications: <Applications />, candidates: <Candidates />, jobs: <Jobs />, pipeline: <Pipeline />, interviews: <Interviews />, inquiries: <Inquiries />, offers: <Offers />, team: session.live ? <LiveTeam /> : <Team />, settings: <Settings /> }[view] ?? <Overview />;
   const title = TITLES[view] ?? "Overview";
   const crumb = view === "candidates" && id ? db.candidates.find((c) => c.id === id)?.name : view === "jobs" && id ? (id === "new" ? "New job" : "Edit job") : "";
 
   const alerts = [
-    ...db.applications.filter((a) => a.outcome === "active" && a.applied === TODAY).map((a) => ({ key: a.id, text: lookup(db, a.id).person.name + " applied today", run: () => setPanel({ kind: "application", id: a.id }) })),
+    ...db.applications.filter((a) => a.outcome === "active" && a.applied === today).map((a) => ({ key: a.id, text: lookup(db, a.id).person.name + " applied today", run: () => setPanel({ kind: "application", id: a.id }) })),
     ...db.inquiries.filter((q) => q.status === "New").map((q) => ({ key: q.id, text: "New inquiry from " + q.company, run: () => setPanel({ kind: "inquiry", id: q.id }) })),
-    ...db.interviews.filter((i) => i.status === "scheduled" && i.when.slice(0, 10) <= "2026-12-29").map((i) => ({ key: i.id, text: "Interview " + when(i.when) + " with " + lookup(db, i.applicationId).person.name, run: () => setPanel({ kind: "interview", id: i.id }) })),
+    ...db.interviews.filter((i) => i.status === "scheduled" && i.when.slice(0, 10) <= today).map((i) => ({ key: i.id, text: "Interview " + when(i.when) + " with " + lookup(db, i.applicationId).person.name, run: () => setPanel({ kind: "interview", id: i.id }) })),
   ];
-  const signOut = () => setMessage("This prototype has no sign-in yet.");
+  const signOut = () => (session.live ? session.signOut() : setMessage("This preview has no sign-in."));
 
   return <Ctx.Provider value={store}><div className={"a5" + (drawer ? " is-nav" : "")}>
     <aside className="a5-side">
       <a className="a5-logo" href="#overview" aria-label="Merit Flow, overview"><i style={{ backgroundImage: `url(${asset("/assets/logo/logo-header.png")})` }} /><small>Flow</small></a>
       <nav aria-label="Merit Flow">
-        {NAV.map(([group, items]) => <div key={group}><p>{group}</p>{items.map(([key, label, Icon]) => <a key={key} href={"#" + key} aria-current={view === key ? "page" : undefined}><Icon size={17} aria-hidden />{label}</a>)}</div>)}
+        {NAV.map(([group, all]) => [group, all.filter(([key]) => sees(key))] as const).filter(([, items]) => items.length).map(([group, items]) => <div key={group}><p>{group}</p>{items.map(([key, label, Icon]) => <a key={key} href={"#" + key} aria-current={view === key ? "page" : undefined}><Icon size={17} aria-hidden />{label}</a>)}</div>)}
       </nav>
       <div className="a5-side-foot">
         <a href="#settings" aria-current={view === "settings" ? "page" : undefined}><Cog size={17} aria-hidden />Settings</a>
-        <div className="a5-me"><Avatar name="Alex Morgan" /><span><b>Alex Morgan</b><small>Super admin</small></span><button className="a5-icon" onClick={signOut} aria-label="Sign out"><LogOut size={16} aria-hidden /></button></div>
+        <div className="a5-me"><Avatar name={me.name} /><span><b>{me.name}</b><small>{ROLE_NAMES[me.role]}</small></span><button className="a5-icon" onClick={signOut} aria-label="Sign out"><LogOut size={16} aria-hidden /></button></div>
       </div>
     </aside>
     <button className="a5-scrim" aria-label="Close menu" onClick={() => setDrawer(false)} />
@@ -126,25 +155,32 @@ export function MeritFlow() {
       <header className="a5-top">
         <button className="a5-icon a5-burger" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><MenuIcon size={19} aria-hidden /></button>
         <div className="a5-crumb">{crumb ? <><a href={"#" + view}>{title}</a><span>/</span><b>{crumb}</b></> : <b>{title}</b>}</div>
-        <span className="a5-demo">Demo data</span>
+        {!live && <span className="a5-demo">Demo data</span>}
         <GlobalSearch db={db} go={store.go} open={setPanel} />
         <Menu label="Quick actions" trigger={<><Plus size={16} aria-hidden /><span>Quick</span></>} actions={[
           { label: "Add a job", run: () => store.go("jobs/new") },
           { label: "Add a candidate", run: () => setModal({ kind: "candidate" }) },
-          { label: "Schedule an interview", run: () => setModal({ kind: "interview" }) },
+          ...(live ? [] : [{ label: "Schedule an interview", run: () => setModal({ kind: "interview" }) }]),
           { label: "Review applications", run: () => store.go("applications") },
         ]} />
         <Menu label={"Notifications, " + alerts.length} trigger={<><Bell size={16} aria-hidden />{alerts.length > 0 && <em>{alerts.length}</em>}</>} actions={alerts.map((a) => ({ label: a.text, run: a.run }))}>{!alerts.length && <p>You’re all caught up.</p>}</Menu>
-        <Menu label="Your account" trigger={<Avatar name="Alex Morgan" />} actions={[{ label: "Settings", run: () => store.go("settings") }, { label: "Sign out", run: signOut }]} />
+        <Menu label="Your account" trigger={<Avatar name={me.name} />} actions={[{ label: "Settings", run: () => store.go("settings") }, { label: "Sign out", run: signOut }]} />
       </header>
-      <main ref={mainRef} key={view}>{screen}</main>
+      <main ref={mainRef} key={view}>
+        {loadError && <p className="a5-error" role="alert">{loadError} <button className="a5-btn" onClick={reload}>Try again</button></p>}
+        {loading && view !== "team" ? <p className="a5-muted" role="status">Loading…</p>
+          : live && LATER.includes(view) ? <Empty>{TITLES[view]} is not connected yet. It comes in a later phase.</Empty> : screen}
+      </main>
     </div>
 
     {panel && <Panels panel={panel} onClose={() => setPanel(null)} />}
     {modal && <Modals modal={modal} onClose={() => setModal(null)} />}
     {ask && <Dialog title={ask.title} onClose={() => setAsk(null)}>
-      <p className="a5-muted">You can see the change straight away. It only affects this demo.</p>
-      <div className="a5-row a5-row--end"><button className="a5-btn" onClick={() => setAsk(null)}>Keep as is</button><button className="a5-btn a5-btn--danger" onClick={() => { ask.run(); setAsk(null); }}>{ask.action}</button></div>
+      <form className="a5-form" onSubmit={(e) => { e.preventDefault(); const reason = String(new FormData(e.currentTarget).get("reason") ?? "").trim(); ask.run(reason || undefined); setAsk(null); }}>
+        <p className="a5-muted">{live ? (view === "team" ? "Their access stops at their next action. You can restore it later." : "This is saved straight away.") : "You can see the change straight away. It only affects this demo."}</p>
+        {ask.reason && <label>Reason{ask.reason === "required" ? " *" : " (optional)"}<textarea name="reason" rows={3} maxLength={1000} required={ask.reason === "required"} autoFocus /></label>}
+        <div className="a5-row a5-row--end"><button type="button" className="a5-btn" onClick={() => setAsk(null)}>Keep as is</button><button className={"a5-btn " + (/Reject|Deactivate|Cancel|Close/.test(ask.action) ? "a5-btn--danger" : "a5-btn--main")}>{ask.action}</button></div>
+      </form>
     </Dialog>}
     <div ref={toastRef} className="a5-toast" popover="manual" role="status">{message}</div>
   </div></Ctx.Provider>;

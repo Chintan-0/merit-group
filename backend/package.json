@@ -14,6 +14,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:dev": "prisma migrate dev",
     "jobs:import": "tsx --env-file-if-exists=.env scripts/import-jobs.ts",
+    "staff:add": "tsx --env-file-if-exists=.env scripts/staff-add.ts",
     "backup": "tsx --env-file-if-exists=.env scripts/backup.ts",
     "restore": "tsx --env-file-if-exists=.env scripts/restore.ts",
     "test": "tsx --test test/*.test.ts"

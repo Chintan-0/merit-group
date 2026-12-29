@@ -1,3 +1,4 @@
+import { SignInGate } from "@/admins/admin-5/api/session";
 import { MeritFlow } from "@/admins/admin-5/MeritFlow";
 import "@/admins/admin-5/admin-5.css";
 import { pageMeta } from "@/lib/meta";
@@ -5,5 +6,5 @@ import { pageMeta } from "@/lib/meta";
 export const metadata = pageMeta("Merit Flow | Merit Group Inc.", "Design preview of a recruitment workspace.", "/admin-5/");
 
 export default function Page() {
-  return <MeritFlow />;
+  return <SignInGate><MeritFlow /></SignInGate>;
 }

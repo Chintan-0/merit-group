@@ -1,0 +1,2 @@
+# Prisma records a checksum of each applied migration: keep these files byte for byte.
+backend/prisma/migrations/20261229*/*.sql text eol=lf

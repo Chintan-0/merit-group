@@ -3,13 +3,15 @@
 // One stage at a time: pick a stage, then act on the people in it. No drag-and-drop needed.
 import { useState } from "react";
 import { type Application, STAGES } from "../data";
-import { Avatar, date, Head, lookup, Menu, moveTo, Table, Tabs, useStore } from "../ui";
+import { useMoves } from "../moves";
+import { Avatar, date, Head, lookup, Menu, Table, Tabs, useStore } from "../ui";
 
 const FLOW = STAGES.slice(0, 6);
 const NEXT: Record<string, string> = { Applied: "Screen the application", Screening: "Book an interview", Interview: "Record the decision", Selected: "Prepare the offer", Offer: "Wait for the reply", Onboarding: "Collect documents", Joined: "Nothing to do", rejected: "Closed", withdrawn: "Closed" };
 
 export function Pipeline() {
-  const { db, change, open, show, confirm } = useStore();
+  const { db, live, open, show } = useStore();
+  const moves = useMoves();
   const [stage, setStage] = useState("Applied");
   const inView = (s: string) => db.applications.filter((a) => (s === "rejected" || s === "withdrawn" ? a.outcome === s : a.outcome === "active" && a.stage === s));
   const rows = inView(stage).sort((a, b) => a.applied.localeCompare(b.applied));
@@ -17,7 +19,7 @@ export function Pipeline() {
 
   return <>
     <Head title="Pipeline" note="Choose a stage to see who is in it.">
-      <button className="a5-btn a5-btn--main" onClick={() => show({ kind: "interview" })}>Schedule interview</button>
+      {!live && <button className="a5-btn a5-btn--main" onClick={() => show({ kind: "interview" })}>Schedule interview</button>}
     </Head>
     <div className="a5-flow" role="group" aria-label="Stage">
       {FLOW.map((s) => <button key={s} aria-pressed={stage === s} onClick={() => setStage(s)}><b>{inView(s).length}</b><span>{s}</span></button>)}
@@ -32,8 +34,8 @@ export function Pipeline() {
       { label: "Recruiter", cell: (a) => a.recruiter || <span className="a5-muted">Unassigned</span> },
       { label: "Next action", cell: (a) => NEXT[a.outcome === "active" ? a.stage : a.outcome] },
       { label: "Move", narrow: true, cell: (a) => <Menu label={"Move " + name(a)} trigger={<>Move</>} actions={[
-        ...STAGES.filter((s) => a.outcome !== "active" || s !== a.stage).map((s) => ({ label: "To " + s, run: () => change((d) => moveTo(d, a.id, s), name(a) + " moved to " + s) })),
-        ...(a.outcome === "active" ? [{ label: "Reject", danger: true, run: () => confirm("Reject " + name(a) + "?", "Reject", () => change((d) => { d.applications.find((x) => x.id === a.id)!.outcome = "rejected"; }, "Rejected")) }] : []),
+        ...STAGES.filter((s) => a.outcome === "active" && s !== a.stage && a.stage !== "Joined" && !(live && (s === "Onboarding" || s === "Joined"))).map((s) => ({ label: "To " + s, run: () => moves.stage(a, s) })),
+        ...(a.outcome === "active" ? [{ label: "Reject", danger: true, run: () => moves.outcome(a, "rejected") }] : [{ label: "Reopen", run: () => moves.outcome(a, "active") }]),
       ]} /> },
     ]} />
   </>;

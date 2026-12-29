@@ -1,22 +1,18 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
+import { checkResume, upload } from './resume.js';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { adminOne } from './admins/admin-1.js';
+import { adminFive } from './admins/admin-5/index.js';
+import type { Identity } from './admins/admin-5/identity.js';
+import { RequestError } from './http.js';
 import { jobView } from './job-view.js';
 import type { ResumeStorage } from './storage.js';
 
 const industries = ['technology', 'professional', 'agriculture', 'lifescience'];
-const extensions = new Set(['.pdf', '.doc', '.docx']);
-const mimeTypes = new Set(['application/pdf', 'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document']);
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 16, fieldSize: 16384 } });
-
-class RequestError extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
 function field(value: unknown, name: string, max = 200, required = true): string | null {
   const result = typeof value === 'string' ? value.trim() : '';
   if ((required && !result) || result.length > max) throw new RequestError(400, 'Invalid ' + name);
@@ -35,13 +31,6 @@ function uuid(value: unknown): string {
     throw new RequestError(400, 'Invalid ID');
   return value;
 }
-// The file name and declared type come from the sender, so check the first bytes too.
-const signatures: Record<string, number[]> = {
-  '.pdf': [0x25, 0x50, 0x44, 0x46, 0x2d],
-  '.doc': [0xd0, 0xcf, 0x11, 0xe0],
-  '.docx': [0x50, 0x4b, 0x03, 0x04]
-};
-
 // A short label for why the database failed, safe to show: never the message itself.
 function databaseProblem(error: unknown): string {
   const text = error instanceof Error ? error.message : '';
@@ -55,9 +44,9 @@ function databaseProblem(error: unknown): string {
   return 'unknown database error';
 }
 
-type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number; adminOneOpen?: boolean };
+type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number; adminOneOpen?: boolean; identity?: Identity };
 
-export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = false }: Options) {
+export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = false, identity }: Options) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
@@ -112,11 +101,8 @@ export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = fals
   });
 
   async function submit(body: Record<string, unknown>, file: Express.Multer.File | undefined, jobId?: string) {
+    const { ext } = checkResume(file, body.consent);
     if (!file) throw new RequestError(400, 'Resume is required');
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (!extensions.has(ext) || !mimeTypes.has(file.mimetype)) throw new RequestError(400, 'Use a PDF, DOC or DOCX resume');
-    if (body.consent !== 'true') throw new RequestError(400, 'Consent is required');
-    if (!signatures[ext].every((byte, i) => file.buffer[i] === byte)) throw new RequestError(400, 'The resume file is not a valid PDF, DOC or DOCX');
     const candidate = {
       name: required(body.name, 'name', 120), email: email(body.email),
       phone: field(body.phone, 'phone', 40, false), location: field(body.location, 'location', 120, false),
@@ -130,7 +116,8 @@ export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = fals
     let uploaded = false;
     try {
       return await prisma.$transaction(async tx => {
-        if (jobId && !await tx.job.findFirst({ where: { id: jobId, status: 'open' } }))
+        const job = jobId ? await tx.job.findFirst({ where: { id: jobId, status: 'open' } }) : null;
+        if (jobId && !job)
           throw new RequestError(404, 'Job not found');
         const person = await tx.candidate.upsert({ where: { email: candidate.email }, create: candidate, update: {} });
         if (jobId && await tx.application.findUnique({ where: { candidateId_jobId: { candidateId: person.id, jobId } } }))
@@ -141,7 +128,7 @@ export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = fals
           originalName: path.basename(file.originalname), contentType: file.mimetype,
           sizeBytes: file.size, consentVersion: 'draft-v1' } });
         if (!jobId) return resume.id;
-        const application = await tx.application.create({ data: { candidateId: person.id, jobId, resumeId: resume.id } });
+        const application = await tx.application.create({ data: { candidateId: person.id, jobId, resumeId: resume.id, jobTitle: job!.title } });
         return application.id;
       }, { timeout: 30000 });
     } catch (error) {
@@ -180,6 +167,7 @@ export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = fals
   // each admin has its own routes; removing one means deleting its file and this line
   // Admin 1 has no sign-in and lists draft jobs, so it stays off unless switched on.
   if (adminOneOpen) app.use('/api/admin-1', adminOne(prisma));
+  if (identity) app.use('/api/admin-5', adminFive(prisma, identity, storage));
   app.use((_req, res) => { res.status(404).json({ error: 'Not found' }); });
   const errors: ErrorRequestHandler = (error, _req, res, _next) => {
     if (error instanceof RequestError) { res.status(error.status).json({ error: error.message }); return; }

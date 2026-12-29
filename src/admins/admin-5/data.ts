@@ -5,9 +5,9 @@ export type Stage = (typeof STAGES)[number];
 export type Outcome = "active" | "rejected" | "withdrawn";
 export type Role = "Super admin" | "Recruiter" | "Interviewer";
 
-export type Job = { id: string; title: string; industry: string; location: string; type: string; openings: number; status: "draft" | "open" | "closed"; description: string; created: string; department?: string; mode?: string; experience?: string; responsibilities?: string; skills?: string; qualifications?: string };
-export type Candidate = { id: string; name: string; email: string; phone: string; location: string; experience: string; skills: string[]; resume: string; tags: string[]; notes: { by: string; at: string; text: string }[]; linkedin?: string };
-export type Application = { id: string; candidateId: string; jobId: string; stage: Stage; outcome: Outcome; applied: string; history: { at: string; text: string }[]; recruiter: string };
+export type Job = { id: string; title: string; industry: string; location: string; type: string; openings: number; status: "draft" | "open" | "paused" | "closed" | "archived"; level?: string; description: string; created: string; department?: string; mode?: string; experience?: string; responsibilities?: string; skills?: string; qualifications?: string };
+export type Candidate = { id: string; name: string; email: string; phone: string; location: string; experience: string; skills: string[]; resume: string; resumeId?: string; tags: string[]; notes: { by: string; at: string; text: string }[]; linkedin?: string };
+export type Application = { id: string; candidateId: string; jobId: string; stage: Stage; outcome: Outcome; applied: string; history: { at: string; text: string }[]; recruiter: string; resumeId?: string };
 export type Inquiry = { id: string; company: string; name: string; email: string; service: string; message: string; received: string; handled: boolean; owner: string; status?: InquiryStatus; notes?: string[] };
 export type Interview = { id: string; applicationId: string; when: string; round: string; interviewer: string; link: string; status: "scheduled" | "done" | "cancelled"; feedback: string };
 export type User = { id: string; name: string; email: string; role: Role; active: boolean };

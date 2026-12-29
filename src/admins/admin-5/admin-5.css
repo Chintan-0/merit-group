@@ -194,3 +194,10 @@
   .a5-table tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .a5-table tr{margin:0}
 }
+
+/* sign-in */
+.a5.a5-signin{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:20px}
+.a5-signin .a5-box{width:min(360px,100%);padding:24px}
+.a5-signin h1{font-size:20px;margin:0 0 14px}
+.a5-signin .a5-btn{justify-content:center}
+.a5-error{color:#b3261e;margin:10px 0 0}

@@ -3,17 +3,25 @@
 // The job list, and one form for both a new job and an edit.
 import { useState } from "react";
 import { Eye, Plus } from "lucide-react";
-import { INDUSTRIES, type Job, TODAY } from "../data";
+import { INDUSTRIES, type Job } from "../data";
 import { Badge, date, Dialog, Empty, Head, Menu, SearchBox, Table, Tabs, useStore } from "../ui";
 
-export const jobStatus = (j: Job) => (j.status === "open" ? "Published" : j.status === "draft" ? "Draft" : "Closed");
+const STATUS: Record<Job["status"], string> = { draft: "Draft", open: "Published", paused: "Paused", closed: "Closed", archived: "Archived" };
+export const jobStatus = (j: Job) => STATUS[j.status];
 
 export function Jobs() {
-  const { db, change, go, confirm } = useStore();
+  const { db, act, go, confirm } = useStore();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const rows = db.jobs.filter((j) => (status === "all" || j.status === status) && (j.title + " " + j.location).toLowerCase().includes(search.toLowerCase()));
-  const set = (id: string, next: Job["status"], note: string) => change((d) => { d.jobs.find((j) => j.id === id)!.status = next; }, note);
+  const actions = (j: Job) => {
+    const to = (label: string, status: Job["status"]) => ({ label, run: () => act.jobStatus(j.id, status) });
+    const close = { label: "Close job", danger: true, run: () => confirm("Close " + j.title + "?", "Close job", () => act.jobStatus(j.id, "closed")) };
+    return [{ label: "Edit", run: () => go("jobs/" + j.id) }, ...({
+      draft: [to("Publish", "open"), to("Archive", "archived")], open: [to("Pause", "paused"), close], paused: [to("Reopen", "open"), close],
+      closed: [to("Reopen", "open"), to("Archive", "archived")], archived: [],
+    }[j.status])];
+  };
   const count = (s: Job["status"]) => db.jobs.filter((j) => j.status === s).length;
 
   return <>
@@ -21,7 +29,7 @@ export function Jobs() {
       <button className="a5-btn a5-btn--main" onClick={() => go("jobs/new")}><Plus size={15} aria-hidden />Add a job</button>
     </Head>
     <div className="a5-controls">
-      <Tabs label="Status" value={status} onChange={setStatus} tabs={[["all", "All", db.jobs.length], ["open", "Published", count("open")], ["draft", "Draft", count("draft")], ["closed", "Closed", count("closed")]]} />
+      <Tabs label="Status" value={status} onChange={setStatus} tabs={[["all", "All", db.jobs.length], ["open", "Published", count("open")], ["draft", "Draft", count("draft")], ["paused", "Paused", count("paused")], ["closed", "Closed", count("closed")], ["archived", "Archived", count("archived")]]} />
       <SearchBox value={search} onChange={setSearch} label="Search title or location" />
     </div>
     <Table rows={rows} onRow={(j) => go("jobs/" + j.id)} empty="No jobs here yet. Add one to get started." columns={[
@@ -32,18 +40,13 @@ export function Jobs() {
       { label: "Applications", cell: (j) => db.applications.filter((a) => a.jobId === j.id).length, narrow: true },
       { label: "Status", cell: (j) => <Badge>{jobStatus(j)}</Badge>, narrow: true },
       { label: "Created", cell: (j) => date(j.created), narrow: true },
-      { label: "Actions", narrow: true, cell: (j) => <Menu label={"Actions for " + j.title} actions={[
-        { label: "Edit", run: () => go("jobs/" + j.id) },
-        j.status === "open"
-          ? { label: "Close job", danger: true, run: () => confirm("Close " + j.title + "?", "Close job", () => set(j.id, "closed", "Job closed")) }
-          : { label: j.status === "closed" ? "Reopen" : "Publish", run: () => set(j.id, "open", "Job published") },
-      ]} /> },
+      { label: "Actions", narrow: true, cell: (j) => <Menu label={"Actions for " + j.title} actions={actions(j)} /> },
     ]} />
   </>;
 }
 
 export function JobForm({ id }: { id: string }) {
-  const { db, change, go } = useStore();
+  const { db, act, go } = useStore();
   const old = db.jobs.find((j) => j.id === id);
   const [more, setMore] = useState(!!(old?.department || old?.responsibilities || old?.qualifications));
   const [preview, setPreview] = useState<Record<string, string> | null>(null);
@@ -53,20 +56,14 @@ export function JobForm({ id }: { id: string }) {
   const save = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const publish = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "publish";
-    const v = read(e.currentTarget);
-    change((d) => {
-      const values = { ...v, openings: Number(v.openings), status: publish ? "open" as const : old?.status === "closed" ? "closed" as const : "draft" as const };
-      if (old) Object.assign(d.jobs.find((j) => j.id === id)!, values);
-      else d.jobs.unshift({ id: "j" + Date.now().toString(36), created: TODAY, ...values } as Job);
-    }, publish ? "Job published in this demo" : "Draft saved");
-    go("jobs");
+    act.saveJob(id, read(e.currentTarget), publish).then((ok) => { if (ok) go("jobs"); });
   };
   const field = (label: string, name: keyof Job, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => <label>{label}{props.required ? " *" : ""}<input name={name} defaultValue={String(old?.[name] ?? "")} {...props} /></label>;
   const area = (label: string, name: keyof Job, required = false) => <label>{label}{required ? " *" : ""}<textarea name={name} rows={3} required={required} defaultValue={String(old?.[name] ?? "")} /></label>;
   const pick = (label: string, name: keyof Job, options: string[]) => <label>{label}<select name={name} defaultValue={String(old?.[name] ?? options[0])}>{options.map((o) => <option key={o}>{o}</option>)}</select></label>;
 
   return <>
-    <Head title={old ? "Edit job" : "Create a job"} note="Only the fields marked * are needed to save." />
+    <Head title={old ? "Edit job" : "Create a job"} note="Fields marked * are needed to save." />
     <form className="a5-jobform" onSubmit={save}>
       <section className="a5-box"><h2>Basic information</h2><div className="a5-form">
         {field("Job title", "title", { required: true })}
@@ -75,8 +72,9 @@ export function JobForm({ id }: { id: string }) {
         {more && field("Department", "department")}
       </div></section>
       <section className="a5-box"><h2>Employment details</h2><div className="a5-form">
-        <div className="a5-two">{pick("Employment type", "type", ["Permanent", "Contract", "Contract to hire"])}{pick("Work mode", "mode", ["On site", "Hybrid", "Remote"])}</div>
-        <div className="a5-two">{field("Experience", "experience", { placeholder: "e.g. 3+ years" })}{field("Openings", "openings", { type: "number", min: 1, required: true, defaultValue: old?.openings ?? 1 })}</div>
+        <div className="a5-two">{pick("Employment type", "type", ["Permanent", "Contract", "Contract-to-hire"])}{pick("Work mode", "mode", ["On-site", "Hybrid", "Remote"])}</div>
+        {pick("Level", "level", ["Entry", "Mid", "Senior"])}
+        <div className="a5-two">{field("Experience", "experience", { placeholder: "e.g. 3+ years", required: true })}{field("Openings", "openings", { type: "number", min: 1, required: true, defaultValue: old?.openings ?? 1 })}</div>
       </div></section>
       <section className="a5-box"><h2>Job description</h2><div className="a5-form">
         {area("Description", "description", true)}
@@ -88,8 +86,8 @@ export function JobForm({ id }: { id: string }) {
         <button type="button" className="a5-btn" onClick={(e) => setPreview(read(e.currentTarget.form!))}><Eye size={15} aria-hidden />Preview</button>
         <span />
         <button type="button" className="a5-btn" onClick={() => go("jobs")}>Cancel</button>
-        <button className="a5-btn" value="draft">Save draft</button>
-        <button className="a5-btn a5-btn--main" value="publish">Publish</button>
+        <button className="a5-btn" value="draft">{old && old.status !== "draft" ? "Save" : "Save draft"}</button>
+        {old?.status !== "open" && old?.status !== "archived" && <button className="a5-btn a5-btn--main" value="publish">Publish</button>}
       </div>
     </form>
     {preview && <Dialog title="Preview" onClose={() => setPreview(null)}>

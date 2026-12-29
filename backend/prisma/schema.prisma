@@ -6,6 +6,7 @@ datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
+  schemas   = ["public", "admin"]
 }
 
 model Job {
@@ -24,7 +25,9 @@ model Job {
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime      @default(now()) @map("updated_at") @db.Timestamptz
   applications   Application[]
+  details        JobDetails?
   @@map("jobs")
+  @@schema("public")
 }
 
 model Candidate {
@@ -41,7 +44,9 @@ model Candidate {
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
   resumes           Resume[]
   applications      Application[]
+  notes             Note[]
   @@map("candidates")
+  @@schema("public")
 }
 
 model Resume {
@@ -56,6 +61,7 @@ model Resume {
   candidate     Candidate     @relation(fields: [candidateId], references: [id])
   applications  Application[]
   @@map("resumes")
+  @@schema("public")
 }
 
 model Application {
@@ -68,8 +74,11 @@ model Application {
   candidate   Candidate @relation(fields: [candidateId], references: [id])
   job         Job       @relation(fields: [jobId], references: [id])
   resume      Resume    @relation(fields: [resumeId], references: [id])
+  jobTitle    String?   @map("job_title")
+  details     ApplicationDetails?
   @@unique([candidateId, jobId])
   @@map("applications")
+  @@schema("public")
 }
 
 model Inquiry {
@@ -87,5 +96,88 @@ model Inquiry {
   message        String
   source         String   @default("website")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  details        InquiryDetails?
+  notes          Note[]
   @@map("inquiries")
+  @@schema("public")
+}
+
+model Staff {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authUserId String     @unique @map("auth_user_id") @db.Uuid
+  email      String     @unique
+  name       String
+  role       String
+  active     Boolean    @default(true)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  activity   Activity[]
+  notes      Note[]
+  recruits   ApplicationDetails[]
+  inquiries  InquiryDetails[]
+  @@map("staff")
+  @@schema("admin")
+}
+
+model Activity {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  staffId    String?  @map("staff_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  oldValues  Json?    @map("old_values")
+  newValues  Json?    @map("new_values")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  staff      Staff?   @relation(fields: [staffId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@index([entityType, entityId, createdAt], map: "activity_entity_idx")
+  @@map("activity")
+  @@schema("admin")
+}
+
+model JobDetails {
+  jobId            String   @id @map("job_id") @db.Uuid
+  department       String?
+  responsibilities String?
+  qualifications   String?
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  job              Job      @relation(fields: [jobId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@map("job_details")
+  @@schema("admin")
+}
+
+model ApplicationDetails {
+  applicationId String      @id @map("application_id") @db.Uuid
+  recruiterId   String?     @map("recruiter_id") @db.Uuid
+  outcome       String      @default("active")
+  updatedAt     DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  recruiter     Staff?      @relation(fields: [recruiterId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@map("application_details")
+  @@schema("admin")
+}
+
+model InquiryDetails {
+  inquiryId String   @id @map("inquiry_id") @db.Uuid
+  status    String   @default("New")
+  ownerId   String?  @map("owner_id") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  inquiry   Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  owner     Staff?   @relation(fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@map("inquiry_details")
+  @@schema("admin")
+}
+
+model Note {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  candidateId String?    @map("candidate_id") @db.Uuid
+  inquiryId   String?    @map("inquiry_id") @db.Uuid
+  authorId    String     @map("author_id") @db.Uuid
+  text        String
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  candidate   Candidate? @relation(fields: [candidateId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  inquiry     Inquiry?   @relation(fields: [inquiryId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  author      Staff      @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@map("notes")
+  @@schema("admin")
 }

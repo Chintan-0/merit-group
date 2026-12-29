@@ -3,53 +3,51 @@
 // The right-hand detail panels and the short forms that open over the page.
 import { useState } from "react";
 import { Check, ExternalLink, FileText, Video } from "lucide-react";
-import { type Db, DOCUMENTS, INQUIRY_STATUSES, type InquiryStatus, type Stage, STAGES, TODAY } from "./data";
+import { useMoves } from "./moves";
+import { type Db, DOCUMENTS, INQUIRY_STATUSES, type InquiryStatus, type Stage, STAGES } from "./data";
 import { appRef, Avatar, Badge, date, Dialog, Facts, lookup, type Modal, moveTo, type Panel, statusOf, useStore, when } from "./ui";
 
 const form = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
 const team = (db: Db) => db.users.filter((u) => u.active).map((u) => u.name);
+const staff = (db: Db) => db.users.filter((u) => u.active && u.role !== "Interviewer");
+const idOf = (db: Db, name: string) => db.users.find((u) => u.name === name)?.id ?? "";
 
 function ApplicationPanel({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, change, open, show, confirm, toast } = useStore();
+  const { db, live, act, open, show } = useStore();
+  const moves = useMoves();
   const { app, person, job } = lookup(db, id);
   const [note, setNote] = useState("");
   const interviews = db.interviews.filter((i) => i.applicationId === id);
-  const end = (outcome: "rejected" | "withdrawn", title: string, action: string) => confirm(title, action, () => change((d) => {
-    const a = d.applications.find((x) => x.id === id)!;
-    a.outcome = outcome;
-    a.history.push({ at: TODAY, text: "Marked " + outcome });
-  }, "Marked " + outcome));
-
   return <Dialog drawer title="Application" onClose={onClose}>
-    <div className="a5-person"><Avatar large name={person.name} /><div><h3>{person.name}</h3><p>{person.email} · {person.phone}</p><p>{person.location}</p></div></div>
+    <div className="a5-person"><Avatar large name={person.name} /><div><h3>{person.name}</h3><p>{[person.email, person.phone].filter(Boolean).join(" · ")}</p><p>{person.location}</p></div></div>
     <div className="a5-stagebar">
-      <label>Stage<select value={app.outcome === "active" ? app.stage : ""} onChange={(e) => change((d) => moveTo(d, id, e.target.value as Stage), "Moved to " + e.target.value)}>
+      <label>Stage<select value={app.outcome === "active" ? app.stage : ""} disabled={app.outcome !== "active"} onChange={(e) => moves.stage(app, e.target.value as Stage)}>
         {app.outcome !== "active" && <option value="" disabled>{app.outcome}</option>}
         {STAGES.map((s) => <option key={s}>{s}</option>)}
       </select></label>
-      <label>Recruiter<select value={app.recruiter} onChange={(e) => change((d) => { d.applications.find((a) => a.id === id)!.recruiter = e.target.value; }, "Recruiter updated")}>
-        <option value="">Unassigned</option>{team(db).map((n) => <option key={n}>{n}</option>)}
+      <label>Recruiter<select value={idOf(db, app.recruiter)} onChange={(e) => act.assign(id, e.target.value)}>
+        <option value="">Unassigned</option>{staff(db).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
       </select></label>
     </div>
     <h4>Application</h4>
     <Facts rows={[["Job", job.title], ["Application ID", appRef(id)], ["Applied", date(app.applied)], ["Status", <Badge key="s">{statusOf(app)}</Badge>]]} />
     <h4>Professional details</h4>
-    <Facts rows={[["Experience", person.experience], ["Skills", <span className="a5-chips" key="k">{person.skills.map((s) => <i key={s}>{s}</i>)}</span>], ["Resume", <button key="r" className="a5-link" onClick={() => toast("Demo file: there is nothing to download.")}><FileText size={13} aria-hidden />{person.resume}</button>], ["LinkedIn", person.linkedin || "Not given"]]} />
+    <Facts rows={[["Experience", person.experience], ["Skills", <span className="a5-chips" key="k">{person.skills.map((s) => <i key={s}>{s}</i>)}</span>], ["Resume", <button key="r" className="a5-link" onClick={() => act.openResume(app.resumeId ?? "")}><FileText size={13} aria-hidden />{person.resume}</button>], ["LinkedIn", person.linkedin || "Not given"]]} />
     <h4>Notes</h4>
     {person.notes.map((n, i) => <p className="a5-note" key={i}>{n.text}<small>{n.by} · {date(n.at)}</small></p>)}
-    <form className="a5-row" onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; change((d) => { d.candidates.find((c) => c.id === person.id)!.notes.push({ by: "Alex Morgan", at: TODAY, text: note.trim() }); }, "Note added"); setNote(""); }}>
+    <form className="a5-row" onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; act.addNote(person.id, note.trim()); setNote(""); }}>
       <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note" aria-label="Add a note" /><button className="a5-btn">Add</button>
     </form>
-    <h4>Interviews</h4>
+    {!live && <><h4>Interviews</h4>
     {interviews.map((i) => <button className="a5-line" key={i.id} onClick={() => open({ kind: "interview", id: i.id })}><span>{i.round}<small>{when(i.when)} · {i.interviewer}</small></span><Badge>{i.status}</Badge></button>)}
-    {app.outcome === "active" && <button className="a5-btn" onClick={() => show({ kind: "interview", applicationId: id })}>Schedule interview</button>}
+    {app.outcome === "active" && <button className="a5-btn" onClick={() => show({ kind: "interview", applicationId: id })}>Schedule interview</button>}</>}
     <h4>Timeline</h4>
     <ol className="a5-timeline">{[...app.history].reverse().map((h, i) => <li key={i}><span>{h.text}</span><small>{date(h.at)}</small></li>)}</ol>
     <footer>
       <button className="a5-btn a5-btn--main" onClick={() => { onClose(); window.location.hash = "candidates/" + person.id; }}>Open full profile</button>
       {app.outcome === "active"
-        ? <><button className="a5-btn" onClick={() => end("withdrawn", "Mark " + person.name + " as withdrawn?", "Mark withdrawn")}>Withdrawn</button><button className="a5-btn a5-btn--danger" onClick={() => end("rejected", "Reject " + person.name + "?", "Reject")}>Reject</button></>
-        : <button className="a5-btn" onClick={() => change((d) => moveTo(d, id, app.stage), "Reopened")}>Reopen</button>}
+        ? <><button className="a5-btn" onClick={() => moves.outcome(app, "withdrawn")}>Withdrawn</button><button className="a5-btn a5-btn--danger" onClick={() => moves.outcome(app, "rejected")}>Reject</button></>
+        : <button className="a5-btn" onClick={() => moves.outcome(app, "active")}>Reopen</button>}
     </footer>
   </Dialog>;
 }
@@ -59,7 +57,7 @@ function CandidatePanel({ id, onClose }: { id: string; onClose: () => void }) {
   const person = db.candidates.find((c) => c.id === id)!;
   const apps = db.applications.filter((a) => a.candidateId === id);
   return <Dialog drawer title="Candidate" onClose={onClose}>
-    <div className="a5-person"><Avatar large name={person.name} /><div><h3>{person.name}</h3><p>{person.email} · {person.phone}</p><p>{person.location}</p></div></div>
+    <div className="a5-person"><Avatar large name={person.name} /><div><h3>{person.name}</h3><p>{[person.email, person.phone].filter(Boolean).join(" · ")}</p><p>{person.location}</p></div></div>
     <Facts rows={[["Experience", person.experience], ["Skills", <span className="a5-chips" key="k">{person.skills.map((s) => <i key={s}>{s}</i>)}</span>], ["Resume", person.resume], ["LinkedIn", person.linkedin || "Not given"]]} />
     <h4>Applications</h4>
     {apps.map((a) => <button className="a5-line" key={a.id} onClick={() => open({ kind: "application", id: a.id })}><span>{lookup(db, a.id).job.title}<small>{appRef(a.id)} · {date(a.applied)}</small></span><Badge>{statusOf(a)}</Badge></button>)}
@@ -94,19 +92,19 @@ function InterviewPanel({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 function InquiryPanel({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, change } = useStore();
+  const { db, act } = useStore();
   const q = db.inquiries.find((x) => x.id === id)!;
   const [note, setNote] = useState("");
   return <Dialog drawer title="Employer inquiry" onClose={onClose}>
     <div className="a5-person"><Avatar large name={q.company} /><div><h3>{q.company}</h3><p>{q.name} · {q.email}</p><p>{q.service} · {date(q.received)}</p></div></div>
     <p className="a5-note">{q.message}</p>
     <div className="a5-stagebar">
-      <label>Status<select value={q.status} onChange={(e) => change((d) => { d.inquiries.find((x) => x.id === id)!.status = e.target.value as InquiryStatus; }, "Status updated")}>{INQUIRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
-      <label>Owner<select value={q.owner} onChange={(e) => change((d) => { d.inquiries.find((x) => x.id === id)!.owner = e.target.value; }, "Owner updated")}><option value="">No one</option>{team(db).map((n) => <option key={n}>{n}</option>)}</select></label>
+      <label>Status<select value={q.status} onChange={(e) => act.setInquiry(id, { status: e.target.value as InquiryStatus })}>{INQUIRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
+      <label>Owner<select value={idOf(db, q.owner)} onChange={(e) => act.setInquiry(id, { ownerId: e.target.value })}><option value="">No one</option>{staff(db).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
     </div>
     <h4>Follow-up notes</h4>
     {(q.notes ?? []).map((n, k) => <p className="a5-note" key={k}>{n}</p>)}
-    <form className="a5-row" onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; change((d) => { const x = d.inquiries.find((y) => y.id === id)!; (x.notes ??= []).push(note.trim()); }, "Note added"); setNote(""); }}>
+    <form className="a5-row" onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; act.inquiryNote(id, note.trim()); setNote(""); }}>
       <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What happened?" aria-label="Add a follow-up note" /><button className="a5-btn">Add</button>
     </form>
   </Dialog>;
@@ -142,25 +140,33 @@ export function Panels({ panel, onClose }: { panel: Panel; onClose: () => void }
 }
 
 export function Modals({ modal, onClose }: { modal: Modal; onClose: () => void }) {
-  const { db, change, open } = useStore();
+  const { db, live, act, change, open } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [wantsJob, setWantsJob] = useState("");
   const buttons = (label: string) => <div className="a5-row a5-row--end"><button type="button" className="a5-btn" onClick={onClose}>Cancel</button><button className="a5-btn a5-btn--main">{label}</button></div>;
   const uid = () => Date.now().toString(36);
 
   if (modal.kind === "candidate") return <Dialog title="Add a candidate" onClose={onClose}>
-    <form className="a5-form" onSubmit={(e) => {
-      const v = form(e); const cid = "c" + uid(), aid = "a" + uid();
-      change((d) => {
-        d.candidates.unshift({ id: cid, name: v.name.trim(), email: v.email, phone: v.phone, location: v.location, experience: v.experience, skills: v.skills.split(",").map((s) => s.trim()).filter(Boolean), resume: "No resume yet", tags: [], notes: [] });
-        if (v.job) d.applications.unshift({ id: aid, candidateId: cid, jobId: v.job, stage: "Applied", outcome: "active", applied: TODAY, recruiter: "Alex Morgan", history: [{ at: TODAY, text: "Added by Alex Morgan" }] });
-      }, "Candidate added");
-      onClose();
+    <form className="a5-form" onSubmit={async (e) => {
+      e.preventDefault();
+      const data = new FormData(e.currentTarget);
+      const file = data.get("resume") as File | null;
+      const { job, resume: _r, ...fields } = Object.fromEntries(data) as Record<string, string>;
+      setBusy(true);
+      const ok = await act.addCandidate(fields as unknown as Parameters<typeof act.addCandidate>[0], job, file?.size ? file : null);
+      setBusy(false);
+      if (ok) onClose();
     }}>
       <label>Full name *<input name="name" required autoFocus /></label>
       <div className="a5-two"><label>Email *<input name="email" type="email" required /></label><label>Phone<input name="phone" /></label></div>
       <div className="a5-two"><label>Location<input name="location" /></label><label>Experience<input name="experience" placeholder="e.g. 4 years" /></label></div>
       <label>Skills<input name="skills" placeholder="Separate with commas" /></label>
-      <label>Apply to<select name="job"><option value="">No job yet</option>{db.jobs.filter((j) => j.status === "open").map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select></label>
-      {buttons("Add candidate")}
+      <label>Apply to<select name="job" value={wantsJob} onChange={(e) => setWantsJob(e.target.value)}><option value="">No job yet</option>{db.jobs.filter((j) => j.status === "open").map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select></label>
+      {live && <>
+        <label>Resume{wantsJob ? " *" : ""}<input name="resume" type="file" accept=".pdf,.doc,.docx" required={!!wantsJob} /></label>
+        <label className="a5-check"><input type="checkbox" required={!!wantsJob} />The candidate has agreed to Merit Group storing their details and resume</label>
+      </>}
+      <div className="a5-row a5-row--end"><button type="button" className="a5-btn" onClick={onClose}>Cancel</button><button className="a5-btn a5-btn--main" disabled={busy}>{busy ? "Saving…" : "Add candidate"}</button></div>
     </form>
   </Dialog>;
 

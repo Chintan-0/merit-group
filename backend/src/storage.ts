@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 export interface ResumeStorage {
   upload(file: Express.Multer.File, objectPath: string): Promise<void>;
   remove(objectPath: string): Promise<void>;
+  /** A link that stops working after a minute. */
+  link?(objectPath: string): Promise<string>;
 }
 
 export function createResumeStorage(): ResumeStorage {
@@ -17,6 +19,12 @@ export function createResumeStorage(): ResumeStorage {
         contentType: file.mimetype, upsert: false
       });
       if (error) throw new Error('Resume upload failed', { cause: error });
+    },
+    async link(objectPath) {
+      if (!client || !bucket) throw new Error('Resume storage is not configured');
+      const { data, error } = await client.storage.from(bucket).createSignedUrl(objectPath, 60, { download: true });
+      if (error) throw new Error('Could not open the resume', { cause: error });
+      return data.signedUrl;
     },
     async remove(objectPath) {
       if (!client || !bucket) return;

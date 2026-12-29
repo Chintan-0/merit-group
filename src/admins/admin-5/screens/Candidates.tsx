@@ -3,7 +3,8 @@
 // The candidate directory, and the full profile with its five tabs.
 import { useState } from "react";
 import { FileText, Plus } from "lucide-react";
-import { type Candidate, TODAY } from "../data";
+import { type Candidate } from "../data";
+import type { CandidateFields } from "../actions";
 import { appRef, Avatar, Badge, date, Dialog, Empty, Facts, Head, lookup, Menu, SearchBox, statusOf, Table, Tabs, useStore, when } from "../ui";
 
 const SIZE = 8;
@@ -36,7 +37,7 @@ export function Candidates() {
 }
 
 export function Profile({ id }: { id: string }) {
-  const { db, change, open, show, confirm, go, toast } = useStore();
+  const { db, live, act, change, open, show, confirm, go } = useStore();
   const [tab, setTab] = useState("overview");
   const [edit, setEdit] = useState<"" | "details" | "note">("");
   const person = db.candidates.find((c) => c.id === id);
@@ -47,18 +48,18 @@ export function Profile({ id }: { id: string }) {
 
   return <>
     <div className="a5-head">
-      <div className="a5-person"><Avatar large name={person.name} /><div><h1>{person.name}</h1><p>{person.email} · {person.phone} · {person.location}</p></div></div>
+      <div className="a5-person"><Avatar large name={person.name} /><div><h1>{person.name}</h1><p>{[person.email, person.phone, person.location].filter(Boolean).join(" · ")}</p></div></div>
       <div className="a5-head-actions"><Menu label="Manage candidate" trigger={<>Actions</>} actions={[
         { label: "Edit details", run: () => setEdit("details") },
         { label: "Add a note", run: () => setEdit("note") },
-        ...(apps[0] ? [{ label: "Schedule interview", run: () => show({ kind: "interview", applicationId: apps[0].id }) }] : []),
-        { label: "Delete candidate", danger: true, run: () => confirm("Delete " + person.name + "?", "Delete", () => { go("candidates"); window.setTimeout(() => change((d) => {
+        ...(apps[0] && !live ? [{ label: "Schedule interview", run: () => show({ kind: "interview", applicationId: apps[0].id }) }] : []),
+        ...(live ? [] : [{ label: "Delete candidate", danger: true, run: () => confirm("Delete " + person.name + "?", "Delete", () => { go("candidates"); window.setTimeout(() => change((d) => {
           const gone = d.applications.filter((a) => a.candidateId === id).map((a) => a.id);
           d.candidates = d.candidates.filter((c) => c.id !== id);
           d.applications = d.applications.filter((a) => a.candidateId !== id);
           d.interviews = d.interviews.filter((i) => !gone.includes(i.applicationId));
           d.offers = d.offers.filter((o) => !gone.includes(o.applicationId));
-        }, "Candidate deleted"), 50); }) },
+        }, "Candidate deleted"), 50); }) }]),
       ]} /></div>
     </div>
     <Tabs label="Profile sections" value={tab} onChange={setTab} tabs={[["overview", "Overview"], ["applications", "Applications", apps.length], ["documents", "Resume & documents"], ["interviews", "Interviews", interviews.length], ["activity", "Activity"]]} />
@@ -70,8 +71,18 @@ export function Profile({ id }: { id: string }) {
         {person.notes.map((n, i) => <p className="a5-note" key={i}>{n.text}<small>{n.by} · {date(n.at)}</small></p>)}
         {!person.notes.length && <p className="a5-muted">No notes yet. Use Actions to add one.</p>}
       </>}
+      {tab === "applications" && <form className="a5-row" onSubmit={(e) => { e.preventDefault(); const job = String(new FormData(e.currentTarget).get("job")); if (job) act.apply(id, job); }}>
+        <select name="job" aria-label="Add to a job" defaultValue=""><option value="">Add to an open job…</option>{db.jobs.filter((j) => j.status === "open" && !apps.some((a) => a.jobId === j.id)).map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select><button className="a5-btn">Add</button>
+      </form>}
       {tab === "applications" && (apps.length ? apps.map((a) => <button className="a5-line" key={a.id} onClick={() => open({ kind: "application", id: a.id })}><span>{lookup(db, a.id).job.title}<small>{appRef(a.id)} · applied {date(a.applied)}</small></span><Badge>{statusOf(a)}</Badge></button>) : <Empty>No applications yet.</Empty>)}
-      {tab === "documents" && <button className="a5-line" onClick={() => toast("Demo file: there is nothing to download.")}><span><FileText size={15} aria-hidden /> {person.resume}<small>Private file. Only signed-in staff should open it.</small></span></button>}
+      {tab === "documents" && <>
+        {(!live || person.resumeId) ? <button className="a5-line" onClick={() => act.openResume(person.resumeId ?? "")}><span><FileText size={15} aria-hidden /> {person.resume}<small>Private file. Each download is recorded.</small></span></button> : <Empty>No resume yet.</Empty>}
+        <form className="a5-form" onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget; const file = new FormData(form).get("resume") as File; if (file?.size && await act.addResume(id, file)) form.reset(); }}>
+          <label>Add a resume (PDF, DOC or DOCX, up to 4 MB)<input name="resume" type="file" accept=".pdf,.doc,.docx" required /></label>
+          <label className="a5-check"><input type="checkbox" required />The candidate has agreed to Merit Group storing it</label>
+          <div><button className="a5-btn">Upload</button></div>
+        </form>
+      </>}
       {tab === "interviews" && (interviews.length ? interviews.map((i) => <button className="a5-line" key={i.id} onClick={() => open({ kind: "interview", id: i.id })}><span>{i.round}<small>{when(i.when)} · {i.interviewer}</small></span><Badge>{i.status}</Badge></button>) : <Empty>No interviews yet.</Empty>)}
       {tab === "activity" && <ol className="a5-timeline">{activity.map((h, i) => <li key={i}><span>{h.text} · {h.job}</span><small>{date(h.at)}</small></li>)}</ol>}
     </section>
@@ -80,8 +91,8 @@ export function Profile({ id }: { id: string }) {
       <form className="a5-form" onSubmit={(e) => {
         e.preventDefault();
         const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-        change((d) => { const c = d.candidates.find((x) => x.id === id)!; if (edit === "note") c.notes.push({ by: "Alex Morgan", at: TODAY, text: v.note }); else Object.assign(c, v); }, edit === "note" ? "Note added" : "Saved");
-        setEdit("");
+        if (edit === "note") { act.addNote(id, v.note.trim()); setEdit(""); }
+        else act.editCandidate(id, v as unknown as CandidateFields).then((ok) => { if (ok) setEdit(""); });
       }}>
         {edit === "note" ? <label>Note<textarea name="note" rows={4} required autoFocus /></label> : <>
           <label>Name<input name="name" defaultValue={person.name} required /></label><label>Email<input name="email" type="email" defaultValue={person.email} required /></label>

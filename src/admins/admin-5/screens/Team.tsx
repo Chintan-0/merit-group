@@ -2,7 +2,8 @@
 
 // Team members, and a small settings page. Roles are shown here; nothing enforces them yet.
 import { Plus } from "lucide-react";
-import { Avatar, Badge, Head, Menu, Table, useStore } from "../ui";
+import { Avatar, Badge, Head, Menu, Table, useStore, Facts } from "../ui";
+import { ROLE_NAMES, useSession } from "../api/session";
 
 const ACCESS: Record<string, string> = { "Super admin": "Everything, including the team", Recruiter: "Jobs, candidates, interviews and offers", Interviewer: "Their own interviews and feedback" };
 
@@ -27,6 +28,11 @@ export function Team() {
 
 export function Settings() {
   const { toast } = useStore();
+  const { live, me } = useSession();
+  if (live) return <>
+    <Head title="Settings" note="Your sign-in details." />
+    <div className="a5-box a5-profile"><Facts rows={[["Name", me.name], ["Email", me.email], ["Role", ROLE_NAMES[me.role]]]} /><p className="a5-muted">To change your password, sign out and use Forgot password. Notification choices come in a later phase.</p></div>
+  </>;
   return <>
     <Head title="Settings" note="Your details and what you are told about." />
     <form className="a5-box a5-form a5-profile" onSubmit={(e) => { e.preventDefault(); toast("Saved for this demo only"); }}>

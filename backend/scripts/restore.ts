@@ -13,13 +13,21 @@ const data = JSON.parse(await readFile(path.join(process.argv[2], 'data.json'), 
 const prisma = new PrismaClient({ datasourceUrl: url });
 try {
   await prisma.$transaction(async tx => {
-    const rows = await Promise.all([tx.job.count(), tx.candidate.count(), tx.inquiry.count()]);
+    const rows = await Promise.all([tx.job.count(), tx.candidate.count(), tx.inquiry.count(), tx.staff.count()]);
     if (rows.some(Boolean)) throw new Error('The target database is not empty');
     await tx.job.createMany({ data: data.jobs });
     await tx.candidate.createMany({ data: data.candidates });
     await tx.resume.createMany({ data: data.resumes });
     await tx.application.createMany({ data: data.applications });
     await tx.inquiry.createMany({ data: data.inquiries });
+    await tx.staff.createMany({ data: data.staff ?? [] });
+    await tx.jobDetails.createMany({ data: data.jobDetails ?? [] });
+    await tx.applicationDetails.createMany({ data: data.applicationDetails ?? [] });
+    await tx.inquiryDetails.createMany({ data: data.inquiryDetails ?? [] });
+    await tx.note.createMany({ data: data.notes ?? [] });
+    // empty JSON columns are left out, as Prisma does not accept a plain null for them
+    await tx.activity.createMany({ data: (data.activity ?? []).map((row: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null))) });
   });
   console.log('Restored ' + Object.entries(data).map(([name, list]) => name + ' ' + (list as unknown[]).length).join(', '));
 } finally { await prisma.$disconnect(); }

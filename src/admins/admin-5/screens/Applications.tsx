@@ -4,13 +4,18 @@
 import { useState } from "react";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import { type Application, STAGES } from "../data";
-import { appRef, Avatar, Badge, date, Head, lookup, Menu, moveTo, SearchBox, statusOf, Table, useStore } from "../ui";
+import { useSession } from "../api/session";
+import { useMoves } from "../moves";
+import { appRef, Avatar, Badge, date, Head, lookup, Menu, SearchBox, statusOf, Table, useStore } from "../ui";
 
 const EMPTY = { from: "", recruiter: "all", status: "active", sort: "new" };
 const SIZE = 8;
 
 export function Applications() {
-  const { db, change, open, show } = useStore();
+  const { db, live, act, open, show } = useStore();
+  const { me } = useSession();
+  const mine = db.users.find((u) => (live ? u.id === me.id : u.name === me.name));
+  const moves = useMoves();
   const [search, setSearch] = useState("");
   const [job, setJob] = useState("all");
   const [stage, setStage] = useState("all");
@@ -55,9 +60,9 @@ export function Applications() {
       { label: "Recruiter", cell: (a) => a.recruiter || <span className="a5-muted">Unassigned</span> },
       { label: "Actions", narrow: true, cell: (a) => <Menu label={"Actions for " + name(a)} actions={[
         { label: "Open", run: () => open({ kind: "application", id: a.id }) },
-        ...(a.outcome === "active" && a.stage !== "Joined" ? [{ label: "Move to " + STAGES[STAGES.indexOf(a.stage) + 1], run: () => change((d) => moveTo(d, a.id, STAGES[STAGES.indexOf(a.stage) + 1]), "Moved") }] : []),
-        { label: "Schedule interview", run: () => show({ kind: "interview", applicationId: a.id }) },
-        ...(a.recruiter !== "Alex Morgan" ? [{ label: "Assign to me", run: () => change((d) => { d.applications.find((x) => x.id === a.id)!.recruiter = "Alex Morgan"; }, "Assigned to you") }] : []),
+        ...(a.outcome === "active" && a.stage !== "Joined" ? [{ label: "Move to " + STAGES[STAGES.indexOf(a.stage) + 1], run: () => moves.stage(a, STAGES[STAGES.indexOf(a.stage) + 1]) }] : []),
+        ...(live ? [] : [{ label: "Schedule interview", run: () => show({ kind: "interview", applicationId: a.id }) }]),
+        ...(mine && a.recruiter !== mine.name ? [{ label: "Assign to me", run: () => act.assign(a.id, mine.id) }] : []),
       ]} /> },
     ]} />
     <div className="a5-pager"><span>{rows.length} application{rows.length === 1 ? "" : "s"}</span>{pages > 1 && <><button className="a5-btn" disabled={!at} onClick={() => setPage(at - 1)}>Previous</button><span>{at + 1} of {pages}</span><button className="a5-btn" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>Next</button></>}</div>

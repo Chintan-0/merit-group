@@ -4,16 +4,21 @@
 import { createContext, useContext, useEffect, useRef } from "react";
 import { Ellipsis, Inbox, Search, X } from "lucide-react";
 import { type Application, type Db, type Stage, tone } from "./data";
+import type { Actions } from "./actions";
 
 export type Panel = { kind: "application" | "candidate" | "interview" | "inquiry" | "offer"; id: string };
 export type Modal = { kind: "candidate" } | { kind: "interview"; applicationId?: string; id?: string } | { kind: "member" } | { kind: "offer"; applicationId: string; id?: string };
 export type Store = {
   db: Db;
+  today: string;
+  /** true when signed in and showing real records */
+  live: boolean;
+  act: Actions;
   change: (fn: (d: Db) => void, message?: string) => void;
   go: (path: string) => void;
   open: (panel: Panel | null) => void;
   show: (modal: Modal | null) => void;
-  confirm: (title: string, action: string, run: () => void) => void;
+  confirm: (title: string, action: string, run: (reason?: string) => void, reason?: "required" | "optional") => void;
   toast: (message: string) => void;
 };
 export const Ctx = createContext<Store>(null!);
@@ -21,7 +26,7 @@ export const useStore = () => useContext(Ctx);
 
 export const date = (iso: string) => new Date(iso.slice(0, 10)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 export const when = (iso: string) => date(iso) + ", " + iso.slice(11, 16);
-export const appRef = (id: string) => "APP-" + id.slice(1).padStart(4, "0");
+export const appRef = (id: string) => "APP-" + (id.length > 20 ? id.slice(0, 8).toUpperCase() : id.slice(1).padStart(4, "0"));
 
 /** The people and job behind an application. */
 export function lookup(db: Db, applicationId: string) {
@@ -42,7 +47,7 @@ export function Avatar({ name, large }: { name: string; large?: boolean }) {
   return <span className={"a5-avatar" + (large ? " a5-avatar--lg" : "")} data-tone={tone(name)} aria-hidden>{name.split(" ").slice(0, 2).map((w) => w[0]).join("")}</span>;
 }
 
-const TONES: Record<string, string> = { Applied: "blue", Screening: "blue", Interview: "amber", Selected: "amber", Offer: "amber", Onboarding: "green", Joined: "green", rejected: "red", withdrawn: "grey", Published: "green", Draft: "amber", Closed: "grey", scheduled: "blue", done: "green", cancelled: "grey", New: "blue", "In progress": "amber", Contacted: "amber", Converted: "green", draft: "grey", sent: "amber", accepted: "green", declined: "red", Active: "green", Disabled: "grey" };
+const TONES: Record<string, string> = { Applied: "blue", Screening: "blue", Interview: "amber", Selected: "amber", Offer: "amber", Onboarding: "green", Joined: "green", rejected: "red", withdrawn: "grey", Published: "green", Draft: "amber", Paused: "amber", Closed: "grey", Archived: "grey", scheduled: "blue", done: "green", cancelled: "grey", New: "blue", "In progress": "amber", Contacted: "amber", Converted: "green", draft: "grey", sent: "amber", accepted: "green", declined: "red", Active: "green", Disabled: "grey" };
 export function Badge({ children }: { children: string }) {
   return <span className={"a5-badge a5-badge--" + (TONES[children] ?? "grey")}>{children[0].toUpperCase() + children.slice(1)}</span>;
 }
