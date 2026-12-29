@@ -1,6 +1,7 @@
 "use client";
 
 // The candidate directory, and the full profile with its five tabs.
+import { useSession } from "../api/session";
 import { useState } from "react";
 import { FileText, Plus } from "lucide-react";
 import { type Candidate } from "../data";
@@ -38,7 +39,8 @@ export function Candidates() {
 }
 
 export function Profile({ id }: { id: string }) {
-  const { db, live, act, change, open, show, confirm, go } = useStore();
+  const { db, live, act, open, show, confirm, go } = useStore();
+  const { me } = useSession();
   const [tab, setTab] = useState("overview");
   const [edit, setEdit] = useState<"" | "details" | "note">("");
   const [uploading, setUploading] = useState(false);
@@ -52,16 +54,10 @@ export function Profile({ id }: { id: string }) {
     <div className="a5-head">
       <div className="a5-person"><Avatar large name={person.name} /><div><h1>{person.name}</h1><p>{[person.email, person.phone, person.location].filter(Boolean).join(" · ")}</p></div></div>
       <div className="a5-head-actions"><Menu label="Manage candidate" trigger={<>Actions</>} actions={[
-        { label: "Edit details", run: () => setEdit("details") },
-        { label: "Add a note", run: () => setEdit("note") },
+        ...(person.erased ? [] : [{ label: "Edit details", run: () => setEdit("details") },
+        { label: "Add a note", run: () => setEdit("note") }]),
         ...(apps[0] ? [{ label: "Schedule interview", run: () => show({ kind: "interview", applicationId: apps[0].id }) }] : []),
-        ...(live ? [] : [{ label: "Delete candidate", danger: true, run: () => confirm("Delete " + person.name + "?", "Delete", () => { go("candidates"); window.setTimeout(() => change((d) => {
-          const gone = d.applications.filter((a) => a.candidateId === id).map((a) => a.id);
-          d.candidates = d.candidates.filter((c) => c.id !== id);
-          d.applications = d.applications.filter((a) => a.candidateId !== id);
-          d.interviews = d.interviews.filter((i) => !gone.includes(i.applicationId));
-          d.offers = d.offers.filter((o) => !gone.includes(o.applicationId));
-        }, "Candidate deleted"), 50); }) }]),
+        ...(!person.erased && me.role === "super_admin" ? [{ label: "Delete personal data", danger: true, run: () => confirm(`Delete ${person.name}'s name, contact details, resumes, notes and offer letters? This cannot be undone.`, "Delete for good", () => act.eraseCandidate(id)) }] : []),
       ]} /></div>
     </div>
     <Tabs label="Profile sections" value={tab} onChange={setTab} tabs={[["overview", "Overview"], ["applications", "Applications", apps.length], ["documents", "Resume & documents"], ["interviews", "Interviews", interviews.length], ["activity", "Activity"]]} />

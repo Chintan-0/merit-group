@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CONNECTED } from "@/lib/backend";
+import { CANDIDATE_ACCOUNTS, CONNECTED } from "@/lib/backend";
 import { type Candidate, signOut, token } from "@/lib/candidate";
 import { actions, type Job } from "@/lib/store";
 
@@ -260,6 +260,7 @@ export function Applied({ job, reference, email, onClose }: { job: Job; referenc
       </dl>
       <p className="muted">Please keep your application ID. A confirmation email is not sent yet.</p>
       {!CONNECTED && <Link className="btn" href="/portal">Track it in the portal</Link>}
+      {CANDIDATE_ACCOUNTS && <Link className="btn" href="/account">View my applications</Link>}
       <button type="button" className={CONNECTED ? "btn" : "btn btn--ghost"} onClick={onClose}>Return to Careers</button>
     </div>
   );

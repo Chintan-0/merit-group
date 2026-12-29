@@ -46,6 +46,7 @@ model Candidate {
   applications      Application[]
   notes             Note[]
   account           CandidateAccount?
+  erasure           Erasure?
   @@map("candidates")
   @@schema("public")
 }
@@ -132,6 +133,7 @@ model Staff {
   approved   Offer[]  @relation("offerApprover")
   sent       Offer[]  @relation("offerSender")
   revisions  OfferRevision[]
+  erasures   Erasure[]
   @@map("staff")
   @@schema("admin")
 }
@@ -204,6 +206,11 @@ model Offer {
   sentVia          String?         @map("sent_via")
   messageId        String?         @map("message_id")
   respondedAt      DateTime?       @map("responded_at") @db.Timestamptz
+  linkHash         String?         @unique @map("link_hash")
+  linkExpiresAt    DateTime?       @map("link_expires_at") @db.Timestamptz
+  acceptedName     String?         @map("accepted_name")
+  signedPath       String?         @map("signed_path")
+  signedName       String?         @map("signed_name")
   createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   application      Application     @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -229,6 +236,16 @@ model OfferRevision {
   createdBy   Staff    @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
   @@unique([offerId, revision])
   @@map("offer_revisions")
+  @@schema("admin")
+}
+
+model Erasure {
+  candidateId String    @id @map("candidate_id") @db.Uuid
+  erasedById  String    @map("erased_by") @db.Uuid
+  erasedAt    DateTime  @default(now()) @map("erased_at") @db.Timestamptz
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  erasedBy    Staff     @relation(fields: [erasedById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@map("erasures")
   @@schema("admin")
 }
 

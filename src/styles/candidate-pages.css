@@ -1,0 +1,13 @@
+/* A candidate's own pages: their applications and their offer. */
+.own{max-width:720px;display:grid;gap:14px}
+.own h1{margin:0;font-size:clamp(1.6rem,4vw,2.2rem)}
+.own p{margin:0}
+.own__letter{padding:22px;border:1px solid #dfe3ea;border-radius:14px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.own__pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px;position:relative;overflow-wrap:anywhere}
+.own__pick input{position:absolute;width:1px;height:1px;opacity:0}
+.own__pick input:focus-visible+label{outline:2px solid var(--blue);outline-offset:2px}
+.own__list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.own__list li{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:16px 18px;border:1px solid #dfe3ea;border-radius:14px;background:#fff}
+.own__list h3{margin:0;font-size:1.05rem}
+.own__ref{font-size:.78rem;color:var(--mute);overflow-wrap:anywhere}
+.own__status{flex:none;padding:4px 12px;border-radius:99px;background:#e7edfd;color:#2449b0;font-weight:700;font-size:.82rem}

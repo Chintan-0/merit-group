@@ -5,6 +5,8 @@ export interface Identity {
   verify(token: string): Promise<{ id: string } | null>;
   invite(email: string): Promise<string>;
   setBanned(userId: string, banned: boolean): Promise<void>;
+  /** Deletes a sign-in altogether. */
+  remove?(userId: string): Promise<void>;
 }
 
 export function createIdentity(): Identity | undefined {
@@ -21,6 +23,10 @@ export function createIdentity(): Identity | undefined {
         site ? { redirectTo: site.replace(/\/+$/, '') + '/admin/' } : undefined);
       if (error || !data.user) throw new Error('Invite failed: ' + (error?.message ?? 'no user'));
       return data.user.id;
+    },
+    async remove(userId) {
+      const { error } = await auth.admin.deleteUser(userId);
+      if (error) throw new Error('Could not delete the login: ' + error.message);
     },
     async setBanned(userId, banned) {
       // Supabase takes a duration; a very long one stands for "until restored"

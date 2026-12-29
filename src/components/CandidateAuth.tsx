@@ -145,7 +145,8 @@ export function CandidatePage({ mode: first }: { mode: AuthMode }) {
           <div className="cand">
             <h1>You are signed in</h1>
             <p>{candidate.email}</p>
-            <Link className="btn btn--block" href="/careers">Browse open roles</Link>
+            <Link className="btn btn--block" href="/account">My applications</Link>
+            <Link className="btn btn--ghost btn--block" href="/careers">Browse open roles</Link>
             <button type="button" className="btn btn--ghost btn--block" onClick={() => void signOut()}>Sign out</button>
           </div>
         ) : (

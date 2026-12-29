@@ -6,7 +6,9 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { adminFive } from './admins/admin-5/index.js';
-import { type Account, type CandidateIdentity, candidateFor, profile, signedIn } from './candidates.js';
+import { type Account, applications, type CandidateIdentity, candidateFor, profile, signedIn } from './candidates.js';
+import { offerLink } from './offer-link.js';
+import { type Scanner, scan } from './scan.js';
 import type { Identity } from './admins/admin-5/identity.js';
 import { RequestError } from './http.js';
 import type { Mailer } from './mail.js';
@@ -45,9 +47,9 @@ function databaseProblem(error: unknown): string {
   return 'unknown database error';
 }
 
-type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number; identity?: Identity; candidates?: CandidateIdentity; mailer?: Mailer };
+type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number; identity?: Identity; candidates?: CandidateIdentity; mailer?: Mailer; scanner?: Scanner };
 
-export function createApp({ prisma, storage, trustProxy = 0, identity, candidates, mailer }: Options) {
+export function createApp({ prisma, storage, trustProxy = 0, identity, candidates, mailer, scanner }: Options) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
@@ -113,6 +115,8 @@ export function createApp({ prisma, storage, trustProxy = 0, identity, candidate
       linkedinUrl: field(body.linkedinUrl, 'LinkedIn URL', 500, false),
       workAuthorization: field(body.workAuthorization, 'work authorization', 120, false)
     };
+    // before the transaction, which has a time limit
+    await scan(scanner, file);
     const objectPath = randomUUID() + ext;
     let uploaded = false;
     try {
@@ -146,6 +150,10 @@ export function createApp({ prisma, storage, trustProxy = 0, identity, candidate
   if (candidates) app.get('/api/me', limiter(120), async (req, res) => {
     res.set('Cache-Control', 'no-store').json(await profile(prisma, await signedIn(candidates, req)));
   });
+  if (candidates) app.get('/api/me/applications', limiter(120), async (req, res) => {
+    res.set('Cache-Control', 'no-store').json({ applications: await applications(prisma, await signedIn(candidates, req)) });
+  });
+  app.use('/api/offer', offerLink(prisma, storage, scanner, limiter));
   // the sign-in is checked before any file is read
   app.post('/api/jobs/:id/applications', submissions, async (req, res, next) => {
     if (candidates) res.locals.account = await signedIn(candidates, req);
@@ -175,7 +183,7 @@ export function createApp({ prisma, storage, trustProxy = 0, identity, candidate
     res.status(201).json({ reference: inquiry.id });
   });
   // each admin has its own routes; removing one means deleting its file and this line
-  if (identity) app.use('/api/admin-5', adminFive(prisma, identity, storage, mailer));
+  if (identity) app.use('/api/admin-5', adminFive(prisma, identity, storage, mailer, scanner));
   app.use((_req, res) => { res.status(404).json({ error: 'Not found' }); });
   const errors: ErrorRequestHandler = (error, _req, res, _next) => {
     if (error instanceof RequestError) { res.status(error.status).json({ error: error.message }); return; }

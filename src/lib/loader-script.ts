@@ -5,7 +5,7 @@ import { BASE } from "./site";
    It plays on the first page of a visit, and again when the home page is reloaded or opened from outside. */
 export const loaderScript = `(function () {
   var BASE = ${JSON.stringify(BASE)};
-  if (location.pathname === BASE + '/admin' || location.pathname === BASE + '/admin/') return;
+  if (location.pathname === BASE + '/admin' || location.pathname === BASE + '/admin/' || location.pathname.startsWith(BASE + '/offer')) return;
   var seen = false, nav = performance.getEntriesByType('navigation')[0], type = nav ? nav.type : 'navigate';
   var home = location.pathname === BASE + '/';
   var internal = document.referrer.indexOf(location.origin + BASE + '/') === 0;

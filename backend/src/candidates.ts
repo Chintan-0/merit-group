@@ -48,6 +48,28 @@ export async function candidateFor(tx: Prisma.TransactionClient, account: Accoun
   return person;
 }
 
+const PROGRESS: Record<string, string> = { Applied: 'Received', Screening: 'Under review', Interview: 'Interview',
+  Selected: 'Selected', Offer: 'Offer', Onboarding: 'Offer accepted', Joined: 'Hired' };
+
+/** The signed-in person's own applications. Only what they need to know: no notes, names of staff,
+ *  meeting links or salary, because an email address alone is weak proof of who someone is. */
+export async function applications(prisma: PrismaClient, account: Account) {
+  const link = await prisma.candidateAccount.findUnique({ where: { authUserId: account.id } });
+  const person = await prisma.candidate.findUnique({
+    where: link ? { id: link.candidateId } : { email: account.email },
+    include: { account: true, applications: { orderBy: { createdAt: 'desc' }, include: { job: true, details: true,
+      interviews: { where: { status: 'scheduled', scheduledAt: { gt: new Date() } }, orderBy: { scheduledAt: 'asc' }, take: 1 } } } }
+  });
+  const mine = person && (!person.account || person.account.authUserId === account.id) ? person : null;
+  return (mine?.applications ?? []).map((a) => {
+    const open = (a.details?.outcome ?? 'active') === 'active';
+    const next = open ? a.interviews[0] : undefined;
+    return { reference: a.id, job: a.jobTitle ?? a.job.title, location: a.job.location,
+      applied: a.createdAt.toISOString().slice(0, 10), status: open ? PROGRESS[a.stage] ?? 'Received' : 'Closed',
+      interview: next ? { round: next.round, when: next.scheduledAt.toISOString() } : null };
+  });
+}
+
 /** What the apply form fills in, and which jobs were already applied for. */
 export async function profile(prisma: PrismaClient, account: Account) {
   const link = await prisma.candidateAccount.findUnique({ where: { authUserId: account.id } });

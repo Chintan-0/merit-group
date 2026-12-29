@@ -136,6 +136,7 @@ function OfferPanel({ id, onClose }: { id: string; onClose: () => void }) {
   const { db, act, show, confirm, today } = useStore();
   const { me } = useSession();
   const o = db.offers.find((x) => x.id === id);
+  const [link, setLink] = useState("");
   if (!o) return null;
   const { app, person, job } = lookup(db, o.applicationId);
   const boss = me.role === "super_admin";
@@ -155,6 +156,14 @@ function OfferPanel({ id, onClose }: { id: string; onClose: () => void }) {
       <progress max={DOCUMENTS.length} value={done} />
       {DOCUMENTS.map((k) => <label className="a5-check" key={k}><input type="checkbox" checked={!!o.documents[k]} onChange={() => act.tickDocument(id, k, !o.documents[k])} />{k}</label>)}
     </>}
+    {(o.status === "sent" || o.status === "accepted") && !closed && <>
+      <h4>Candidate’s private link</h4>
+      <p className="a5-muted">They can read, accept or decline, and upload the signed letter. Valid for 14 days; a new link replaces the old one.</p>
+      {link ? <div className="a5-row"><input readOnly aria-label="Candidate link" value={link} onFocus={(e) => e.target.select()} /><button className="a5-btn" onClick={() => void navigator.clipboard?.writeText(link)}><Copy size={15} aria-hidden />Copy</button></div>
+        : <button className="a5-btn" onClick={async () => setLink(await act.offerLink(id) ?? "")}>Create link</button>}
+    </>}
+    {o.acceptedName && <p className="a5-muted">Accepted online as “{o.acceptedName}”.</p>}
+    {o.signed && <button className="a5-btn" onClick={() => act.openSigned(id)}><FileText size={15} aria-hidden />Signed copy</button>}
     <h4>Letter</h4>
     <p className="a5-note a5-pre">{letter}</p>
     <footer>

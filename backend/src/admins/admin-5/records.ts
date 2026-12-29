@@ -7,6 +7,8 @@ import { checkResume, upload } from '../../resume.js';
 import type { ResumeStorage } from '../../storage.js';
 import { allow, staffOf } from './auth.js';
 import type { Mailer } from '../../mail.js';
+import { type Scanner, scan } from '../../scan.js';
+import { notErased } from './erase.js';
 import { interviews } from './interviews.js';
 import { offers } from './offers.js';
 import { email, oneOf, optional, skills, text, uuid } from './input.js';
@@ -36,6 +38,7 @@ async function snapshot(prisma: PrismaClient, me: { id: string; role: string }) 
   const [jobs, candidates, applications, inquiries, staff] = await Promise.all([
     prisma.job.findMany({ take, orderBy, include: { details: true }, where: only(booked.map(i => i.application.jobId)) }),
     prisma.candidate.findMany({ take, orderBy, where: only(booked.map(i => i.application.candidateId)), include: {
+      erasure: true,
       resumes: { orderBy: { consentAt: 'desc' } }, notes: { orderBy: { createdAt: 'asc' }, include: { author: true } } } }),
     prisma.application.findMany({ take, orderBy, where: only(booked.map(i => i.applicationId)), include: { details: { include: { recruiter: true } } } }),
     prisma.inquiry.findMany({ take: all ? take : 0, orderBy, include: {
@@ -55,7 +58,7 @@ async function snapshot(prisma: PrismaClient, me: { id: string; role: string }) 
   const result = {
     offers: made.map(o => { const r = o.revisions[0]; return { id: o.id, applicationId: o.applicationId, status: o.status,
       revision: o.currentRevision, salary: r.salary, joining: day(o.joining), project: o.project, body: r.body, letter: r.letter,
-      documents: o.checklist as Record<string, boolean>, approvedBy: o.approvedBy?.name ?? '', sentAt: o.sentAt ? day(o.sentAt) : '', sentVia: o.sentVia ?? '' }; }),
+      documents: o.checklist as Record<string, boolean>, approvedBy: o.approvedBy?.name ?? '', sentAt: o.sentAt ? day(o.sentAt) : '', sentVia: o.sentVia ?? '', acceptedName: o.acceptedName ?? '', signed: Boolean(o.signedPath) }; }),
     interviews: booked.map(i => { const f = i.feedback[0]; return { id: i.id, applicationId: i.applicationId,
       when: i.scheduledAt.toISOString(), round: i.round, interviewer: i.interviewer.name, interviewerId: i.interviewerId,
       link: i.meetingLink, status: i.status, feedback: f ? `${f.recommendation}\nTechnical ${f.technical}/5 · Communication ${f.communication}/5\n${f.comments}\n${f.author.name}, ${day(f.createdAt)}` : '' }; }),
@@ -64,7 +67,7 @@ async function snapshot(prisma: PrismaClient, me: { id: string; role: string }) 
       openings: j.openings, status: j.status, created: day(j.createdAt), department: j.details?.department ?? '',
       responsibilities: j.details?.responsibilities ?? '', qualifications: j.details?.qualifications ?? '' })),
     candidates: candidates.map(c => ({ id: c.id, name: c.name, email: c.email, phone: c.phone ?? '', location: c.location ?? '',
-      experience: c.experience ?? '', skills: c.skills, linkedin: c.linkedinUrl ?? '', tags: [],
+      experience: c.experience ?? '', skills: c.skills, linkedin: c.linkedinUrl ?? '', tags: [], erased: Boolean(c.erasure),
       resume: c.resumes[0]?.originalName ?? 'No resume yet', resumeId: c.resumes[0]?.id ?? '',
       notes: c.notes.map(n => ({ by: n.author.name, at: day(n.createdAt), text: n.text })) })),
     applications: applications.map(a => ({ id: a.id, candidateId: a.candidateId, jobId: a.jobId, stage: a.stage,
@@ -123,7 +126,7 @@ async function assignee(prisma: PrismaClient, value: unknown) {
   return staff.id;
 }
 
-export function records(prisma: PrismaClient, storage: ResumeStorage, mailer?: Mailer) {
+export function records(prisma: PrismaClient, storage: ResumeStorage, mailer?: Mailer, scanner?: Scanner) {
   const router = Router();
 
   router.get('/data', async (_req, res) => {
@@ -184,6 +187,7 @@ export function records(prisma: PrismaClient, storage: ResumeStorage, mailer?: M
     const id = uuid(req.params.id);
     const data = person(req.body ?? {});
     await found(prisma.candidate.findUnique({ where: { id } }), 'Candidate');
+    await notErased(prisma, id);
     await prisma.$transaction(async tx => {
       await tx.candidate.update({ where: { id }, data });
       await log(tx, staffOf(res).id, 'candidate.updated', 'candidate', id);
@@ -194,6 +198,7 @@ export function records(prisma: PrismaClient, storage: ResumeStorage, mailer?: M
     const candidateId = uuid(req.params.id);
     const note = text(req.body?.text, 'note', 2000);
     await found(prisma.candidate.findUnique({ where: { id: candidateId } }), 'Candidate');
+    await notErased(prisma, candidateId);
     await prisma.note.create({ data: { candidateId, authorId: staffOf(res).id, text: note } });
     res.status(201).json({});
   });
@@ -201,6 +206,8 @@ export function records(prisma: PrismaClient, storage: ResumeStorage, mailer?: M
     const candidateId = uuid(req.params.id);
     const { file, ext } = checkResume(req.file, req.body?.consent);
     await found(prisma.candidate.findUnique({ where: { id: candidateId } }), 'Candidate');
+    await notErased(prisma, candidateId);
+    await scan(scanner, file);
     const objectPath = randomUUID() + ext;
     await storage.upload(file, objectPath);
     try {
@@ -219,6 +226,7 @@ export function records(prisma: PrismaClient, storage: ResumeStorage, mailer?: M
   router.post('/candidates/:id/applications', manage, async (req, res) => {
     const candidateId = uuid(req.params.id), jobId = uuid(req.body?.jobId);
     const job = await found(prisma.job.findUnique({ where: { id: jobId } }), 'Job');
+    await notErased(prisma, candidateId);
     if (job.status !== 'open') throw new RequestError(409, 'That job is not open');
     const resume = await prisma.resume.findFirst({ where: { candidateId }, orderBy: { consentAt: 'desc' } });
     if (!resume) throw new RequestError(409, 'Upload a resume with consent first');
@@ -252,6 +260,7 @@ export function records(prisma: PrismaClient, storage: ResumeStorage, mailer?: M
     const me = staffOf(res);
     await prisma.$transaction(async tx => {
       const app = await found(tx.application.findUnique({ where: { id }, include: { details: true } }), 'Application');
+      if (await tx.erasure.findUnique({ where: { candidateId: app.candidateId } })) throw new RequestError(409, 'This person’s details were deleted');
       const before = { stage: app.stage, outcome: app.details?.outcome ?? 'active' };
       const offer = await tx.offer.findUnique({ where: { applicationId: id } });
       const after = move(before, { stage, outcome }, reason, offer?.status === 'accepted');
@@ -291,7 +300,7 @@ export function records(prisma: PrismaClient, storage: ResumeStorage, mailer?: M
   });
 
   router.use('/interviews', interviews(prisma));
-  router.use('/offers', offers(prisma, mailer));
+  router.use('/offers', offers(prisma, storage, mailer));
 
   const inquiries = allow('inquiries.manage');
   router.patch('/inquiries/:id', inquiries, async (req, res) => {

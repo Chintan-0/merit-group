@@ -2,6 +2,8 @@ import { Router, type Response } from 'express';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { RequestError } from '../../http.js';
 import type { Mailer } from '../../mail.js';
+import { newLink } from '../../offer-link.js';
+import type { ResumeStorage } from '../../storage.js';
 import { allow, staffOf } from './auth.js';
 import { oneOf, optional, text, uuid } from './input.js';
 import { fill, pdf } from './letter.js';
@@ -19,7 +21,7 @@ function day(value: unknown): Date {
 const include = { application: { include: { candidate: true, job: true, details: true } } } satisfies Prisma.OfferInclude;
 type Row = Prisma.OfferGetPayload<{ include: typeof include }>;
 
-export function offers(prisma: PrismaClient, mailer?: Mailer) {
+export function offers(prisma: PrismaClient, storage: ResumeStorage, mailer?: Mailer) {
   const router = Router();
   router.use(allow('offers.manage'));
 
@@ -90,7 +92,7 @@ export function offers(prisma: PrismaClient, mailer?: Mailer) {
       await prisma.$transaction(async tx => {
         await step(tx, offer.id, ['draft', 'pending_approval', 'approved', 'declined', 'withdrawn'], { status: 'draft',
           currentRevision: next, approvedRevision: null, approvedById: null, approvedAt: null, sentById: null, sentAt: null,
-          sentVia: null, messageId: null, respondedAt: null, joining: data.joining, project: data.project });
+          sentVia: null, messageId: null, respondedAt: null, linkHash: null, linkExpiresAt: null, acceptedName: null, joining: data.joining, project: data.project });
         await tx.offerRevision.create({ data: { ...data, offerId: offer.id, revision: next, createdById: me.id } });
         await tx.application.update({ where: { id: offer.applicationId }, data: { stage: 'Offer' } });
         await log(tx, me.id, 'offer.revised', 'offer', offer.id, { status: 'draft' });
@@ -120,8 +122,11 @@ export function offers(prisma: PrismaClient, mailer?: Mailer) {
     let messageId: string;
     try {
       const approved = await current(offer.id, offer.approvedRevision!);
+      // with the website's address known, the email carries the link to answer online
+      const site = process.env.SITE_URL?.replace(/\/+$/, '');
+      const answer = site ? `answer online at ${site}/offer/#${await newLink(prisma, offer.id)}` : 'reply to this email with your answer';
       messageId = await mailer!.send({ to: app.candidate.email, subject: `Your offer from Merit Group: ${job}`,
-        text: `Hello ${app.candidate.name},\n\nYour offer letter for ${job} is attached. Please reply to this email with your answer.\n\nMerit Group`,
+        text: `Hello ${app.candidate.name},\n\nYour offer letter for ${job} is attached. Please ${answer}.\n\nMerit Group`,
         attachments: [{ filename: 'Merit-Group-offer.pdf', content: await pdf(approved.letter, long(approved.createdAt)) }] });
     } catch (error) {
       console.error('Offer email failed:', error instanceof Error ? error.message : error);
@@ -190,6 +195,26 @@ export function offers(prisma: PrismaClient, mailer?: Mailer) {
       await log(tx, me.id, 'offer.withdrawn', 'offer', offer.id, { status: 'withdrawn' });
     });
     res.json({ id: offer.id });
+  });
+
+  // a new link each time it is asked for; the old one stops working
+  router.post('/:id/link', async (req, res) => {
+    const offer = await get(req.params.id);
+    open(offer.application);
+    if (offer.status !== 'sent' && offer.status !== 'accepted') throw new RequestError(409, 'Send the offer before sharing its link');
+    const token = await prisma.$transaction(async tx => {
+      await log(tx, staffOf(res).id, 'offer.linked', 'offer', offer.id);
+      return newLink(tx, offer.id);
+    });
+    res.json({ token });
+  });
+  router.get('/:id/signed', async (req, res) => {
+    const offer = await get(req.params.id);
+    if (!offer.signedPath) throw new RequestError(404, 'No signed copy has been uploaded');
+    if (!storage.link) throw new Error('File storage is not configured');
+    const url = await storage.link(offer.signedPath, offer.signedName ?? 'Signed offer.pdf');
+    await prisma.$transaction(tx => log(tx, staffOf(res).id, 'offer.signed-opened', 'offer', offer.id));
+    res.json({ url });
   });
 
   router.patch('/:id/checklist', async (req, res) => {

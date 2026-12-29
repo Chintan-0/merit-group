@@ -32,6 +32,9 @@ export type Actions = {
   withdrawOffer: (id: string) => void;
   tickDocument: (id: string, item: string, done: boolean) => void;
   downloadOffer: (id: string) => void;
+  offerLink: (id: string) => Promise<string | null>;
+  openSigned: (id: string) => void;
+  eraseCandidate: (id: string) => void;
 };
 export type OfferFields = { applicationId: string; salary: string; joining: string; project: string; body?: string };
 export type InterviewFields = { applicationId: string; round: string; when: string; interviewerId: string; link: string };
@@ -115,6 +118,9 @@ export function demoActions(change: Change, me: string, toast: (m: string) => vo
     withdrawOffer: (id) => change((d) => { offer(d, id).status = "withdrawn"; }, "Offer withdrawn"),
     tickDocument: (id, item, done) => change((d) => { offer(d, id).documents[item] = done; }, "Checklist updated"),
     downloadOffer: () => toast("Demo offer: there is no file to download."),
+    offerLink: async () => window.location.origin + "/offer/#demo-link-does-not-work",
+    openSigned: () => toast("Demo offer: there is no signed copy."),
+    eraseCandidate: (id) => change((d) => { Object.assign(d.candidates.find((c) => c.id === id)!, { name: "Deleted candidate", email: "", phone: "", location: "", linkedin: "", experience: "", skills: [], notes: [], erased: true }); }, "Personal details deleted"),
     giveFeedback: async (id, v) => {
       change((d) => { const x = d.interviews.find((i) => i.id === id)!; x.status = "done"; x.feedback = `${v.recommendation}\nTechnical ${v.technical}/5 · Communication ${v.communication}/5\n${v.comments}`; }, "Feedback saved");
       return true;
@@ -205,6 +211,19 @@ export function liveActions(api: Api, reload: () => Promise<void>, toast: (m: st
       } catch (e) { toast((e as Error).message, true); }
       busy("Preparing letter…", false);
     },
+    offerLink: async (id) => {
+      let link = "";
+      const ok = await run(async () => { link = window.location.origin + "/offer/#" + (await api<{ token: string }>(`offers/${id}/link`, "POST")).token; }, "New link created");
+      return ok ? link : null;
+    },
+    openSigned: async (id) => {
+      try { Object.assign(document.createElement("a"), { href: (await api<{ url: string }>(`offers/${id}/signed`)).url }).click(); }
+      catch (e) { toast((e as Error).message, true); }
+    },
+    eraseCandidate: (id) => { run(async () => {
+      const result = await api<{ loginLeft: boolean }>(`candidates/${id}/erase`, "POST");
+      if (result.loginLeft) toast("Details deleted, but their website sign-in could not be removed. Delete it in Supabase.", true);
+    }, "Personal details deleted", "Deleting…"); },
     giveFeedback: (id, values) => run(() => api(`interviews/${id}/feedback`, "POST", values), "Feedback saved"),
   };
 }
