@@ -70,11 +70,11 @@ export function demoActions(change: Change, me: string, toast: (m: string) => vo
 }
 
 type Api = <T>(path: string, method?: string, body?: unknown) => Promise<T>;
-export function liveActions(api: Api, reload: () => Promise<void>, toast: (m: string) => void): Actions {
+export function liveActions(api: Api, reload: () => Promise<void>, toast: (m: string, bad?: boolean) => void): Actions {
   // runs a change, shows what happened, and reloads either way
   const run = async (work: () => Promise<unknown>, done: string) => {
     try { await work(); toast(done); return true; }
-    catch (e) { toast((e as Error).message); return false; }
+    catch (e) { toast((e as Error).message, true); return false; }
     finally { await reload(); }
   };
   const form = (file: File) => { const f = new FormData(); f.set("resume", file); f.set("consent", "true"); return f; };
@@ -100,7 +100,7 @@ export function liveActions(api: Api, reload: () => Promise<void>, toast: (m: st
         const { url } = await api<{ url: string }>(`resumes/${resumeId}/link`);
         // the link downloads the file, so the page stays where it is
         window.location.assign(url);
-      } catch (e) { toast((e as Error).message); }
+      } catch (e) { toast((e as Error).message, true); }
     },
     saveJob: (id, values, publish) => run(async () => {
       if (id === "new") return api("jobs", "POST", { ...values, status: publish ? "open" : "draft" });

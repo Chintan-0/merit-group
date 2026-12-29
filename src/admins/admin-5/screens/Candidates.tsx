@@ -6,6 +6,7 @@ import { FileText, Plus } from "lucide-react";
 import { type Candidate } from "../data";
 import type { CandidateFields } from "../actions";
 import { appRef, Avatar, Badge, date, Dialog, Empty, Facts, Head, lookup, Menu, SearchBox, statusOf, Table, Tabs, useStore, when } from "../ui";
+import { FileInput, Select } from "../controls";
 
 const SIZE = 8;
 
@@ -73,13 +74,13 @@ export function Profile({ id }: { id: string }) {
         {!person.notes.length && <p className="a5-muted">No notes yet. Use Actions to add one.</p>}
       </>}
       {tab === "applications" && <form className="a5-row" onSubmit={(e) => { e.preventDefault(); const job = String(new FormData(e.currentTarget).get("job")); if (job) act.apply(id, job); }}>
-        <select name="job" aria-label="Add to a job" defaultValue=""><option value="">Add to an open job…</option>{db.jobs.filter((j) => j.status === "open" && !apps.some((a) => a.jobId === j.id)).map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select><button className="a5-btn">Add</button>
+        <Select name="job" aria-label="Add to a job" defaultValue=""><option value="">Add to an open job…</option>{db.jobs.filter((j) => j.status === "open" && !apps.some((a) => a.jobId === j.id)).map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</Select><button className="a5-btn">Add</button>
       </form>}
       {tab === "applications" && (apps.length ? apps.map((a) => <button className="a5-line" key={a.id} onClick={() => open({ kind: "application", id: a.id })}><span>{lookup(db, a.id).job.title}<small>{appRef(a.id)} · applied {date(a.applied)}</small></span><Badge>{statusOf(a)}</Badge></button>) : <Empty>No applications yet.</Empty>)}
       {tab === "documents" && <>
         {(!live || person.resumeId) ? <button className="a5-line" onClick={() => act.openResume(person.resumeId ?? "")}><span><FileText size={15} aria-hidden /> {person.resume}<small>Private file. Each download is recorded.</small></span></button> : <Empty>No resume yet.</Empty>}
         <form className="a5-form" onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget; const file = new FormData(form).get("resume") as File; if (!file?.size || uploading) return; setUploading(true); if (await act.addResume(id, file)) form.reset(); setUploading(false); }}>
-          <label>Add a resume (PDF, DOC or DOCX, up to 4 MB)<input name="resume" type="file" accept=".pdf,.doc,.docx" required /></label>
+          <label>Add a resume (PDF, DOC or DOCX, up to 4 MB)<FileInput name="resume" accept=".pdf,.doc,.docx" required /></label>
           <label className="a5-check"><input type="checkbox" required />The candidate has agreed to Merit Group storing it</label>
           <div><button className="a5-btn" disabled={uploading}>{uploading ? "Uploading…" : "Upload"}</button></div>
         </form>

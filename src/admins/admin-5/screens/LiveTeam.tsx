@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ROLE_NAMES, useSession } from "../api/session";
 import { Avatar, Badge, Dialog, Head, Menu, Table, useStore } from "../ui";
+import { Select } from "../controls";
 
 type Person = { id: string; name: string; email: string; role: string; active: boolean };
 
@@ -58,7 +59,7 @@ export function LiveTeam() {
       <form className="a5-form" onSubmit={invite}>
         <label>Name<input name="name" maxLength={120} required /></label>
         <label>Email<input name="email" type="email" required /></label>
-        <label>Role<select name="role" defaultValue="recruiter">{Object.entries(ROLE_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label>Role<Select name="role" defaultValue="recruiter">{Object.entries(ROLE_NAMES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></label>
         {inviteError && <p className="a5-error" role="alert">{inviteError}</p>}
         <div className="a5-row a5-row--end"><button type="button" className="a5-btn" onClick={() => setInviting(false)}>Cancel</button><button className="a5-btn a5-btn--main" disabled={busy}>{busy ? "Sending…" : "Send invite"}</button></div>
       </form>

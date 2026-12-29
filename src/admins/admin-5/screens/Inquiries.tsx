@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { INQUIRY_STATUSES, type InquiryStatus } from "../data";
 import { Avatar, date, Empty, Head, SearchBox, Tabs, useStore } from "../ui";
+import { Select } from "../controls";
 
 export function Inquiries() {
   const { db, act, open } = useStore();
@@ -23,7 +24,7 @@ export function Inquiries() {
         <span className="a5-inbox-msg"><b>{q.service}</b><small>{q.message}</small></span>
         <time>{date(q.received)}</time>
       </button>
-      <select value={q.status} aria-label={"Status of " + q.company} onChange={(e) => act.setInquiry(q.id, { status: e.target.value as InquiryStatus })}>{INQUIRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
+      <Select value={q.status} aria-label={"Status of " + q.company} onChange={(e) => act.setInquiry(q.id, { status: e.target.value as InquiryStatus })}>{INQUIRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</Select>
     </li>)}</ul> : <Empty>No inquiries with this status.</Empty>}
   </>;
 }

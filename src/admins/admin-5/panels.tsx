@@ -6,6 +6,7 @@ import { Check, ExternalLink, FileText, Video } from "lucide-react";
 import { useMoves } from "./moves";
 import { type Db, DOCUMENTS, INQUIRY_STATUSES, type InquiryStatus, type Stage, STAGES } from "./data";
 import { appRef, Avatar, Badge, date, Dialog, Facts, lookup, type Modal, moveTo, type Panel, statusOf, useStore, when } from "./ui";
+import { DateInput, FileInput, Select } from "./controls";
 
 const form = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
 const team = (db: Db) => db.users.filter((u) => u.active).map((u) => u.name);
@@ -21,13 +22,13 @@ function ApplicationPanel({ id, onClose }: { id: string; onClose: () => void }) 
   return <Dialog drawer title="Application" onClose={onClose}>
     <div className="a5-person"><Avatar large name={person.name} /><div><h3>{person.name}</h3><p>{[person.email, person.phone].filter(Boolean).join(" · ")}</p><p>{person.location}</p></div></div>
     <div className="a5-stagebar">
-      <label>Stage<select value={app.outcome === "active" ? app.stage : ""} disabled={app.outcome !== "active"} onChange={(e) => moves.stage(app, e.target.value as Stage)}>
+      <label>Stage<Select value={app.outcome === "active" ? app.stage : ""} disabled={app.outcome !== "active"} onChange={(e) => moves.stage(app, e.target.value as Stage)}>
         {app.outcome !== "active" && <option value="" disabled>{app.outcome}</option>}
         {STAGES.map((s) => <option key={s}>{s}</option>)}
-      </select></label>
-      <label>Recruiter<select value={idOf(db, app.recruiter)} onChange={(e) => act.assign(id, e.target.value)}>
+      </Select></label>
+      <label>Recruiter<Select value={idOf(db, app.recruiter)} onChange={(e) => act.assign(id, e.target.value)}>
         <option value="">Unassigned</option>{staff(db).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-      </select></label>
+      </Select></label>
     </div>
     <h4>Application</h4>
     <Facts rows={[["Job", job.title], ["Application ID", appRef(id)], ["Applied", date(app.applied)], ["Status", <Badge key="s">{statusOf(app)}</Badge>]]} />
@@ -76,8 +77,8 @@ function InterviewPanel({ id, onClose }: { id: string; onClose: () => void }) {
     <h4>Feedback</h4>
     {i.feedback ? <p className="a5-note a5-pre">{i.feedback}</p> : i.status === "cancelled" ? <p className="a5-muted">This interview was cancelled.</p> :
       <form className="a5-form" onSubmit={(e) => { const v = form(e); change((d) => { const x = d.interviews.find((y) => y.id === id)!; x.status = "done"; x.feedback = `${v.recommend}\nTechnical ${v.technical}/5 · Communication ${v.communication}/5\n${v.comments}`; }, "Feedback saved"); }}>
-        <label>Recommendation<select name="recommend" required defaultValue=""><option value="" disabled>Choose one</option><option>Move forward</option><option>Another round</option><option>Do not move forward</option></select></label>
-        <div className="a5-two">{["technical", "communication"].map((k) => <label key={k}>{k[0].toUpperCase() + k.slice(1)}<select name={k} defaultValue="3">{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</select></label>)}</div>
+        <label>Recommendation<Select name="recommend" required defaultValue=""><option value="" disabled>Choose one</option><option>Move forward</option><option>Another round</option><option>Do not move forward</option></Select></label>
+        <div className="a5-two">{["technical", "communication"].map((k) => <label key={k}>{k[0].toUpperCase() + k.slice(1)}<Select name={k} defaultValue="3">{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</Select></label>)}</div>
         <label>Comments<textarea name="comments" rows={3} required /></label>
         <button className="a5-btn a5-btn--main">Submit feedback</button>
       </form>}
@@ -99,8 +100,8 @@ function InquiryPanel({ id, onClose }: { id: string; onClose: () => void }) {
     <div className="a5-person"><Avatar large name={q.company} /><div><h3>{q.company}</h3><p>{q.name} · {q.email}</p><p>{q.service} · {date(q.received)}</p></div></div>
     <p className="a5-note">{q.message}</p>
     <div className="a5-stagebar">
-      <label>Status<select value={q.status} onChange={(e) => act.setInquiry(id, { status: e.target.value as InquiryStatus })}>{INQUIRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
-      <label>Owner<select value={idOf(db, q.owner)} onChange={(e) => act.setInquiry(id, { ownerId: e.target.value })}><option value="">No one</option>{staff(db).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
+      <label>Status<Select value={q.status} onChange={(e) => act.setInquiry(id, { status: e.target.value as InquiryStatus })}>{INQUIRY_STATUSES.map((s) => <option key={s}>{s}</option>)}</Select></label>
+      <label>Owner<Select value={idOf(db, q.owner)} onChange={(e) => act.setInquiry(id, { ownerId: e.target.value })}><option value="">No one</option>{staff(db).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></label>
     </div>
     <h4>Follow-up notes</h4>
     {(q.notes ?? []).map((n, k) => <p className="a5-note" key={k}>{n}</p>)}
@@ -161,9 +162,9 @@ export function Modals({ modal, onClose }: { modal: Modal; onClose: () => void }
       <div className="a5-two"><label>Email *<input name="email" type="email" required /></label><label>Phone<input name="phone" /></label></div>
       <div className="a5-two"><label>Location<input name="location" /></label><label>Experience<input name="experience" placeholder="e.g. 4 years" /></label></div>
       <label>Skills<input name="skills" placeholder="Separate with commas" /></label>
-      <label>Apply to<select name="job" value={wantsJob} onChange={(e) => setWantsJob(e.target.value)}><option value="">No job yet</option>{db.jobs.filter((j) => j.status === "open").map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select></label>
+      <label>Apply to<Select name="job" value={wantsJob} onChange={(e) => setWantsJob(e.target.value)}><option value="">No job yet</option>{db.jobs.filter((j) => j.status === "open").map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</Select></label>
       {live && <>
-        <label>Resume{wantsJob ? " *" : ""}<input name="resume" type="file" accept=".pdf,.doc,.docx" required={!!wantsJob} /></label>
+        <label>Resume{wantsJob ? " *" : ""}<FileInput name="resume" accept=".pdf,.doc,.docx" required={!!wantsJob} /></label>
         <label className="a5-check"><input type="checkbox" required={!!wantsJob} />The candidate has agreed to Merit Group storing their details and resume</label>
       </>}
       <div className="a5-row a5-row--end"><button type="button" className="a5-btn" onClick={onClose}>Cancel</button><button className="a5-btn a5-btn--main" disabled={busy}>{busy ? "Saving…" : "Add candidate"}</button></div>
@@ -183,10 +184,10 @@ export function Modals({ modal, onClose }: { modal: Modal; onClose: () => void }
         onClose();
         open({ kind: "interview", id });
       }}>
-        <label>Candidate *<select name="application" required defaultValue={chosen} disabled={!!old}><option value="" disabled>Choose a candidate</option>{db.applications.filter((a) => a.outcome === "active" && a.stage !== "Joined").map((a) => <option key={a.id} value={a.id}>{lookup(db, a.id).person.name} · {lookup(db, a.id).job.title}</option>)}</select></label>
-        <div className="a5-two"><label>Round<select name="round" defaultValue={old?.round}>{["Screening call", "First interview", "Technical interview", "Final interview"].map((r) => <option key={r}>{r}</option>)}</select></label>
-          <label>Date and time *<input name="when" type="datetime-local" required defaultValue={old?.when} /></label></div>
-        <label>Interviewer<select name="interviewer" defaultValue={old?.interviewer}>{team(db).map((n) => <option key={n}>{n}</option>)}</select></label>
+        <label>Candidate *<Select name="application" required defaultValue={chosen} disabled={!!old}><option value="" disabled>Choose a candidate</option>{db.applications.filter((a) => a.outcome === "active" && a.stage !== "Joined").map((a) => <option key={a.id} value={a.id}>{lookup(db, a.id).person.name} · {lookup(db, a.id).job.title}</option>)}</Select></label>
+        <div className="a5-two"><label>Round<Select name="round" defaultValue={old?.round}>{["Screening call", "First interview", "Technical interview", "Final interview"].map((r) => <option key={r}>{r}</option>)}</Select></label>
+          <label>Date and time *<DateInput name="when" type="datetime-local" required defaultValue={old?.when} /></label></div>
+        <label>Interviewer<Select name="interviewer" defaultValue={old?.interviewer}>{team(db).map((n) => <option key={n}>{n}</option>)}</Select></label>
         <label>Meeting link *<input name="link" type="url" required placeholder="Google Meet or Teams link" defaultValue={old?.link} /></label>
         {buttons(old ? "Save new time" : "Schedule")}
       </form>
@@ -207,7 +208,7 @@ export function Modals({ modal, onClose }: { modal: Modal; onClose: () => void }
         open({ kind: "offer", id });
       }}>
         <p className="a5-muted">{person.name} · {job.title}</p>
-        <div className="a5-two"><label>Salary *<input name="salary" required defaultValue={old?.salary} /></label><label>Joining date *<input name="joining" type="date" required defaultValue={old?.joining} /></label></div>
+        <div className="a5-two"><label>Salary *<input name="salary" required defaultValue={old?.salary} /></label><label>Joining date *<DateInput name="joining" type="date" required defaultValue={old?.joining} /></label></div>
         <label>Project<input name="project" defaultValue={old?.project} /></label>
         {buttons(old ? "Save" : "Save draft")}
       </form>
@@ -217,7 +218,7 @@ export function Modals({ modal, onClose }: { modal: Modal; onClose: () => void }
   return <Dialog title="Invite a team member" onClose={onClose}>
     <form className="a5-form" onSubmit={(e) => { const v = form(e); change((d) => { d.users.push({ id: "u" + uid(), name: v.name, email: v.email, role: v.role as Db["users"][number]["role"], active: true }); }, "Added (no email was sent)"); onClose(); }}>
       <label>Name *<input name="name" required autoFocus /></label><label>Work email *<input name="email" type="email" required /></label>
-      <label>Role<select name="role" defaultValue="Recruiter"><option>Super admin</option><option>Recruiter</option><option>Interviewer</option></select></label>
+      <label>Role<Select name="role" defaultValue="Recruiter"><option>Super admin</option><option>Recruiter</option><option>Interviewer</option></Select></label>
       {buttons("Send invite")}
     </form>
   </Dialog>;

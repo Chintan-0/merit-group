@@ -19,7 +19,7 @@ export type Store = {
   open: (panel: Panel | null) => void;
   show: (modal: Modal | null) => void;
   confirm: (title: string, action: string, run: (reason?: string) => void, reason?: "required" | "optional") => void;
-  toast: (message: string) => void;
+  toast: (message: string, bad?: boolean) => void;
 };
 export const Ctx = createContext<Store>(null!);
 export const useStore = () => useContext(Ctx);

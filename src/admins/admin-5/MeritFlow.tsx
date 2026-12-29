@@ -2,12 +2,13 @@
 
 // Merit Flow (Admin 5): a quiet recruitment workspace. A design prototype on demo data; nothing is saved or sent.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, Briefcase, CalendarDays, FileCheck, FileText, Inbox, LayoutDashboard, LogOut, type LucideIcon, Menu as MenuIcon, Plus, Search, Settings as Cog, ShieldCheck, Users, Workflow } from "lucide-react";
+import { Bell, Briefcase, CircleAlert, CircleCheck, CalendarDays, FileCheck, FileText, Inbox, LayoutDashboard, LogOut, type LucideIcon, Menu as MenuIcon, Plus, Search, Settings as Cog, ShieldCheck, Users, Workflow, X } from "lucide-react";
 import { asset } from "@/lib/site";
 import { ROLE_NAMES, useSession } from "./api/session";
 import { type Db, SAMPLE, TODAY } from "./data";
 import { demoActions, liveActions } from "./actions";
 import { appRef, Avatar, Ctx, date, Dialog, Empty, lookup, Menu, type Modal, type Panel, type Store, when } from "./ui";
+import { useFormMessages } from "./controls";
 import { Modals, Panels } from "./panels";
 import { Overview } from "./screens/Overview";
 import { Applications } from "./screens/Applications";
@@ -67,7 +68,10 @@ export function MeritFlow() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [modal, setModal] = useState<Modal | null>(null);
   const [ask, setAsk] = useState<{ title: string; action: string; run: (reason?: string) => void; reason?: "required" | "optional" } | null>(null);
-  const [message, setMessage] = useState("");
+  const [message, setNotice] = useState<{ text: string; bad: boolean } | null>(null);
+  const setMessage = useCallback((text: string, bad = false) => setNotice({ text, bad }), []);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useFormMessages(rootRef);
   const [drawer, setDrawer] = useState(false);
   // what each person is offered; the server is what actually refuses
   const sees = (key: string) => !session.live || (key === "team" ? me.capabilities.includes("team.manage")
@@ -95,7 +99,8 @@ export function MeritFlow() {
     if (!message || !el) return;
     if (el.matches(":popover-open")) el.hidePopover();
     el.showPopover();
-    const t = window.setTimeout(() => setMessage(""), 2600);
+    // a problem stays longer than a "saved"
+    const t = window.setTimeout(() => setNotice(null), message.bad ? 6000 : 3000);
     return () => window.clearTimeout(t);
   }, [message]);
 
@@ -138,7 +143,7 @@ export function MeritFlow() {
   ];
   const signOut = () => (session.live ? session.signOut() : setMessage("This preview has no sign-in."));
 
-  return <Ctx.Provider value={store}><div className={"a5" + (drawer ? " is-nav" : "")}>
+  return <Ctx.Provider value={store}><div ref={rootRef} className={"a5" + (drawer ? " is-nav" : "")}>
     <aside className="a5-side">
       <a className="a5-logo" href="#overview" aria-label="Merit Flow, overview"><i style={{ backgroundImage: `url(${asset("/assets/logo/logo-header.png")})` }} /><small>Flow</small></a>
       <nav aria-label="Merit Flow">
@@ -182,6 +187,8 @@ export function MeritFlow() {
         <div className="a5-row a5-row--end"><button type="button" className="a5-btn" onClick={() => setAsk(null)}>Keep as is</button><button className={"a5-btn " + (/Reject|Deactivate|Cancel|Close/.test(ask.action) ? "a5-btn--danger" : "a5-btn--main")}>{ask.action}</button></div>
       </form>
     </Dialog>}
-    <div ref={toastRef} className="a5-toast" popover="manual" role="status">{message}</div>
+    <div ref={toastRef} className={"a5-toast" + (message?.bad ? " is-bad" : "")} popover="manual" role={message?.bad ? "alert" : "status"}>
+      {message && <>{message.bad ? <CircleAlert size={18} aria-hidden /> : <CircleCheck size={18} aria-hidden />}<span>{message.text}</span><button className="a5-icon" onClick={() => setNotice(null)} aria-label="Dismiss"><X size={15} aria-hidden /></button></>}
+    </div>
   </div></Ctx.Provider>;
 }

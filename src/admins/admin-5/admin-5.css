@@ -7,7 +7,11 @@
 .a5 :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .a5 label{display:grid;gap:4px;margin:0;font-size:.76rem;font-weight:600;color:var(--mute)}
 .a5 :is(input,select,textarea){margin:0;width:100%;min-height:34px;border:1px solid var(--line);border-radius:9px;padding:5px 10px;font:inherit;font-weight:400;color:var(--ink);background:#fff}
-.a5 input[type=checkbox]{width:16px;height:16px;min-height:0;padding:0;accent-color:var(--blue)}
+.a5 input[type=checkbox]{appearance:none;flex:none;display:inline-grid;place-content:center;width:18px;height:18px;min-height:0;padding:0;border:1.5px solid #c3cbd9;border-radius:5px;background:#fff;cursor:pointer}
+.a5 input[type=checkbox]:hover{border-color:var(--blue)}
+.a5 input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue)}
+.a5 input[type=checkbox]:checked::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.a5 input[type=number]{appearance:textfield}.a5 input[type=number]::-webkit-inner-spin-button{appearance:none}
 .a5-muted{color:var(--mute)}.a5-pre{white-space:pre-line}
 
 /* buttons */
@@ -55,7 +59,7 @@
 .a5-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}.a5-head p{color:var(--mute);margin:2px 0 0}
 .a5-head-actions{display:flex;gap:8px}
 .a5-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.a5 .a5-controls>select{width:auto}
+.a5 .a5-controls>.a5-select{width:auto}
 .a5-search{position:relative;display:flex;align-items:center;flex:1;min-width:200px;max-width:290px}
 .a5-search svg{position:absolute;left:10px;color:var(--mute);pointer-events:none}.a5 .a5-search input{padding-left:32px}
 .a5-tabs{display:flex;flex-wrap:wrap;gap:4px}
@@ -114,7 +118,7 @@
 .a5-inbox li>button{flex:1;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.6fr) auto;gap:12px;align-items:center;min-width:0;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:10px 0;cursor:pointer}
 .a5-inbox li b{font-weight:550}.a5-inbox li.is-new b{font-weight:700}.a5-inbox li.is-new{box-shadow:inset 3px 0 var(--blue)}
 .a5-inbox small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.a5-inbox time{color:var(--mute);font-size:.76rem}
-.a5 .a5-inbox select{width:128px}
+.a5 .a5-inbox .a5-select{width:140px}
 
 /* forms, profile, jobs */
 .a5-form{display:grid;gap:11px}.a5-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -145,7 +149,8 @@
 .a5-note{background:var(--bg);border-radius:9px;padding:8px 11px}
 .a5-line{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;padding:8px 0;cursor:pointer}
 .a5-line:hover{color:var(--blue)}
-.a5-toast{position:fixed;inset:auto 0 18px 0;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);border:0;border-radius:10px;background:var(--navy);color:#fff;padding:9px 16px;font:inherit;font-size:.83rem}
+.a5-toast{position:fixed;inset:auto 0 18px 0;margin:0 auto;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);border:1px solid var(--line);border-left:4px solid #1f9d5b;border-radius:12px;background:#fff;color:var(--ink);padding:9px 8px 9px 14px;font:inherit;font-size:.85rem;font-weight:550;box-shadow:0 14px 36px -14px #14243d66}
+.a5-toast>svg{flex:none;color:#1f9d5b}.a5-toast.is-bad{border-left-color:#d0453c}.a5-toast.is-bad>svg{color:#d0453c}
 .a5-toast:empty{display:none}
 
 /* laptop: drop the less useful columns into the panel */
@@ -183,7 +188,7 @@
   .a5-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.a5-metrics a:nth-child(3){border-left:0}.a5-metrics a:nth-child(n+3){border-top:1px solid var(--line)}.a5-metrics a{flex-direction:column;gap:0}
   .a5-flow{grid-template-columns:repeat(3,minmax(0,1fr))}.a5-flow button{border-top:1px solid var(--line)}
   .a5-two{grid-template-columns:minmax(0,1fr)}
-  .a5-search{max-width:none;flex-basis:100%}.a5 .a5-controls>select{flex:1}
+  .a5-search{max-width:none;flex-basis:100%}.a5 .a5-controls>.a5-select{flex:1}
   .a5-drawer{width:100vw;border-radius:0}
   .a5-publish{bottom:-28px}.a5-publish>span{display:none}.a5-publish .a5-btn{flex:1}
   .a5-controls .a5-menu .a5-pop{right:auto;left:0}
@@ -271,3 +276,47 @@ body:has(.a5-signin) .adsw{display:none}
   .a5-card>.a5-staff{margin-top:16px;padding-top:14px;font-size:.74rem}
   .a5-invite{margin-top:12px;padding:10px 12px}
 }
+
+/* our own dropdown, date and file pickers (controls.tsx) */
+.a5-select,.a5-date{position:relative;display:block;min-width:0}
+.a5 .a5-native{position:absolute;left:50%;bottom:0;width:1px;height:1px;min-height:0;margin:0;padding:0;border:0;opacity:0;pointer-events:none}
+.a5-select-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:5px 10px;font:inherit;font-weight:400;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.a5-select-btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a5-select-btn>svg{flex:none;color:var(--mute);transition:transform .15s}
+.a5-select-btn:hover{border-color:#cdd3de}
+.a5-select-btn[aria-expanded="true"]{border-color:var(--blue);box-shadow:0 0 0 3px rgba(55,103,232,.16)}
+.a5-select>.a5-select-btn[aria-expanded="true"]>svg{transform:rotate(180deg)}
+.a5-select-btn:disabled{background:var(--bg);color:var(--mute);cursor:default}
+.a5-placeholder{color:var(--mute)}
+.a5 .a5-list{position:fixed;inset:auto;margin:0;max-width:min(360px,calc(100vw - 16px));overflow-y:auto;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);padding:5px;font-weight:400;box-shadow:0 16px 40px -16px #14243d59}
+.a5-list:popover-open{animation:a5pop .12s ease-out}
+@keyframes a5pop{from{opacity:0;transform:translateY(-3px)}}
+.a5-list>[role="option"]{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;border:0;border-radius:8px;background:none;color:var(--ink);padding:8px 10px;font:inherit;font-size:.83rem;text-align:left;cursor:pointer}
+.a5-list>[role="option"]:hover,.a5-list>[role="option"]:focus{background:var(--soft);outline:none}
+.a5-list>[role="option"][aria-selected="true"]{color:var(--blue);font-weight:600}
+.a5-list>[role="option"] svg{flex:none}
+.a5-list>[role="option"]:disabled{color:var(--mute);cursor:default;background:none}
+.a5 .a5-cal{width:264px;padding:10px}
+.a5-cal header,.a5-cal footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.a5-cal header b{font-size:.85rem}
+.a5-cal header button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+.a5-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:6px 0;text-align:center}
+.a5-days i{font-style:normal;font-size:.68rem;font-weight:700;color:var(--mute);padding:4px 0}
+.a5-days button{height:32px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:.8rem;cursor:pointer}
+.a5-days button:hover,.a5-cal header button:hover{background:var(--soft)}
+.a5-days button.is-today{color:var(--blue);font-weight:700;box-shadow:inset 0 0 0 1px var(--blue)}
+.a5-days button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.a5-time{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 8px;font-size:.8rem;color:var(--mute)}
+.a5-time .a5-select{width:110px}
+.a5-cal footer{border-top:1px solid var(--line);padding-top:8px}
+.a5-cal footer button{border:0;border-radius:6px;background:none;color:var(--blue);padding:3px 6px;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
+.a5-file{display:flex;align-items:center;flex-wrap:wrap;gap:10px;width:100%;border:1.5px dashed #cdd3de;border-radius:11px;background:#fbfcfe;padding:10px 12px;font-weight:400;transition:border-color .15s,background .15s}
+.a5-file.is-over{border-color:var(--blue);background:var(--soft)}
+.a5-file-name{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--mute);font-size:.8rem}
+.a5-file-name b{color:var(--ink)}
+.a5 .a5-check{flex-wrap:wrap}
+.a5 small.a5-invalid{display:block;flex-basis:100%;color:#b3261e;font-size:.76rem;font-weight:550;text-transform:none;letter-spacing:0}
+.a5 [aria-invalid="true"]{border-color:#d0453c}
+.a5 .a5-select:has(>[aria-invalid="true"])>.a5-select-btn,.a5 .a5-date:has(>[aria-invalid="true"])>.a5-select-btn,.a5 .a5-file:has(>[aria-invalid="true"]){border-color:#d0453c}
+/* clear of the design switcher while that is still on the page */
+body:has(.adsw) .a5 .a5-toast{bottom:68px}

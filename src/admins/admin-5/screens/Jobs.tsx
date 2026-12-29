@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Eye, Plus } from "lucide-react";
 import { INDUSTRIES, type Job } from "../data";
 import { Badge, date, Dialog, Empty, Head, Menu, SearchBox, Table, Tabs, useStore } from "../ui";
+import { Select } from "../controls";
 
 const STATUS: Record<Job["status"], string> = { draft: "Draft", open: "Published", paused: "Paused", closed: "Closed", archived: "Archived" };
 export const jobStatus = (j: Job) => STATUS[j.status];
@@ -60,7 +61,7 @@ export function JobForm({ id }: { id: string }) {
   };
   const field = (label: string, name: keyof Job, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => <label>{label}{props.required ? " *" : ""}<input name={name} defaultValue={String(old?.[name] ?? "")} {...props} /></label>;
   const area = (label: string, name: keyof Job, required = false) => <label>{label}{required ? " *" : ""}<textarea name={name} rows={3} required={required} defaultValue={String(old?.[name] ?? "")} /></label>;
-  const pick = (label: string, name: keyof Job, options: string[]) => <label>{label}<select name={name} defaultValue={String(old?.[name] ?? options[0])}>{options.map((o) => <option key={o}>{o}</option>)}</select></label>;
+  const pick = (label: string, name: keyof Job, options: string[]) => <label>{label}<Select name={name} defaultValue={String(old?.[name] ?? options[0])}>{options.map((o) => <option key={o}>{o}</option>)}</Select></label>;
 
   return <>
     <Head title={old ? "Edit job" : "Create a job"} note="Fields marked * are needed to save." />

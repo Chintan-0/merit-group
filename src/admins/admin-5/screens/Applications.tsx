@@ -7,6 +7,7 @@ import { type Application, STAGES } from "../data";
 import { useSession } from "../api/session";
 import { useMoves } from "../moves";
 import { appRef, Avatar, Badge, date, Head, lookup, Menu, SearchBox, statusOf, Table, useStore } from "../ui";
+import { DateInput, Select } from "../controls";
 
 const EMPTY = { from: "", recruiter: "all", status: "active", sort: "new" };
 const SIZE = 8;
@@ -39,14 +40,14 @@ export function Applications() {
     </Head>
     <div className="a5-controls">
       <SearchBox value={search} onChange={(v) => { setSearch(v); setPage(0); }} label="Search name, email or ID" />
-      <select value={job} onChange={(e) => { setJob(e.target.value); setPage(0); }} aria-label="Job"><option value="all">All jobs</option>{db.jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</select>
-      <select value={stage} onChange={(e) => { setStage(e.target.value); setPage(0); }} aria-label="Stage"><option value="all">All stages</option>{STAGES.map((s) => <option key={s}>{s}</option>)}</select>
+      <Select value={job} onChange={(e) => { setJob(e.target.value); setPage(0); }} aria-label="Job"><option value="all">All jobs</option>{db.jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}</Select>
+      <Select value={stage} onChange={(e) => { setStage(e.target.value); setPage(0); }} aria-label="Stage"><option value="all">All stages</option>{STAGES.map((s) => <option key={s}>{s}</option>)}</Select>
       <Menu label="More filters" trigger={<><SlidersHorizontal size={15} aria-hidden />Filters{active > 0 && <em>{active}</em>}</>}>
         <div className="a5-form">
-          <label>Applied since<input type="date" value={more.from} onChange={(e) => set({ from: e.target.value })} /></label>
-          <label>Recruiter<select value={more.recruiter} onChange={(e) => set({ recruiter: e.target.value })}><option value="all">Anyone</option><option value="">Unassigned</option>{db.users.map((u) => <option key={u.id}>{u.name}</option>)}</select></label>
-          <label>Status<select value={more.status} onChange={(e) => set({ status: e.target.value })}><option value="active">Active</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option><option value="all">All</option></select></label>
-          <label>Sort<select value={more.sort} onChange={(e) => set({ sort: e.target.value })}><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name</option></select></label>
+          <label>Applied since<DateInput type="date" value={more.from} onChange={(e) => set({ from: e.target.value })} /></label>
+          <label>Recruiter<Select value={more.recruiter} onChange={(e) => set({ recruiter: e.target.value })}><option value="all">Anyone</option><option value="">Unassigned</option>{db.users.map((u) => <option key={u.id}>{u.name}</option>)}</Select></label>
+          <label>Status<Select value={more.status} onChange={(e) => set({ status: e.target.value })}><option value="active">Active</option><option value="rejected">Rejected</option><option value="withdrawn">Withdrawn</option><option value="all">All</option></Select></label>
+          <label>Sort<Select value={more.sort} onChange={(e) => set({ sort: e.target.value })}><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name</option></Select></label>
           <button type="button" className="a5-btn" onClick={() => set(EMPTY)}>Reset</button>
         </div>
       </Menu>
