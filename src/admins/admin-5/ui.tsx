@@ -48,9 +48,9 @@ export function Avatar({ name, large }: { name: string; large?: boolean }) {
   return <span className={"a5-avatar" + (large ? " a5-avatar--lg" : "")} data-tone={tone(name)} aria-hidden>{name.split(" ").slice(0, 2).map((w) => w[0]).join("")}</span>;
 }
 
-const TONES: Record<string, string> = { Applied: "blue", Screening: "blue", Interview: "amber", Selected: "amber", Offer: "amber", Onboarding: "green", Joined: "green", rejected: "red", withdrawn: "grey", Published: "green", Draft: "amber", Paused: "amber", Closed: "grey", Archived: "grey", scheduled: "blue", done: "green", cancelled: "grey", New: "blue", "In progress": "amber", Contacted: "amber", Converted: "green", draft: "grey", sent: "amber", accepted: "green", declined: "red", Active: "green", Disabled: "grey" };
+const TONES: Record<string, string> = { Applied: "blue", Screening: "blue", Interview: "amber", Selected: "amber", Offer: "amber", Onboarding: "green", Joined: "green", rejected: "red", withdrawn: "grey", Published: "green", Draft: "amber", Paused: "amber", Closed: "grey", Archived: "grey", scheduled: "blue", done: "green", cancelled: "grey", New: "blue", "In progress": "amber", Contacted: "amber", Converted: "green", draft: "grey", sent: "amber", accepted: "green", declined: "red", pending_approval: "amber", approved: "blue", sending: "amber", withdrawn_offer: "grey", Active: "green", Disabled: "grey" };
 export function Badge({ children }: { children: string }) {
-  return <span className={"a5-badge a5-badge--" + (TONES[children] ?? "grey")}>{children[0].toUpperCase() + children.slice(1)}</span>;
+  return <span className={"a5-badge a5-badge--" + (TONES[children] ?? "grey")}>{(children[0].toUpperCase() + children.slice(1)).replace("_", " ")}</span>;
 }
 export const statusOf = (a: Application) => (a.outcome === "active" ? a.stage : a.outcome);
 

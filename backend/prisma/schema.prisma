@@ -86,6 +86,8 @@ model Application {
   resume      Resume    @relation(fields: [resumeId], references: [id])
   jobTitle    String?   @map("job_title")
   details     ApplicationDetails?
+  interviews  Interview[]
+  offer       Offer?
   @@unique([candidateId, jobId])
   @@map("applications")
   @@schema("public")
@@ -125,6 +127,11 @@ model Staff {
   notes      Note[]
   recruits   ApplicationDetails[]
   inquiries  InquiryDetails[]
+  interviews Interview[]
+  feedback   InterviewFeedback[]
+  approved   Offer[]  @relation("offerApprover")
+  sent       Offer[]  @relation("offerSender")
+  revisions  OfferRevision[]
   @@map("staff")
   @@schema("admin")
 }
@@ -141,6 +148,87 @@ model Activity {
   staff      Staff?   @relation(fields: [staffId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   @@index([entityType, entityId, createdAt], map: "activity_entity_idx")
   @@map("activity")
+  @@schema("admin")
+}
+
+model Interview {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String              @map("application_id") @db.Uuid
+  interviewerId String              @map("interviewer_id") @db.Uuid
+  round         String
+  scheduledAt   DateTime            @map("scheduled_at") @db.Timestamptz
+  meetingLink   String              @map("meeting_link")
+  status        String              @default("scheduled")
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  application   Application         @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  interviewer   Staff               @relation(fields: [interviewerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  feedback      InterviewFeedback[]
+  @@index([scheduledAt], map: "interviews_time_idx")
+  @@index([interviewerId, scheduledAt], map: "interviews_interviewer_idx")
+  @@index([applicationId], map: "interviews_application_idx")
+  @@map("interviews")
+  @@schema("admin")
+}
+
+model InterviewFeedback {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  interviewId    String    @map("interview_id") @db.Uuid
+  version        Int
+  authorId       String    @map("author_id") @db.Uuid
+  recommendation String
+  technical      Int
+  communication  Int
+  comments       String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  interview      Interview @relation(fields: [interviewId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  author         Staff     @relation(fields: [authorId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@unique([interviewId, version])
+  @@map("interview_feedback")
+  @@schema("admin")
+}
+
+model Offer {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId    String          @unique @map("application_id") @db.Uuid
+  status           String          @default("draft")
+  currentRevision  Int             @default(1) @map("current_revision")
+  approvedRevision Int?            @map("approved_revision")
+  joining          DateTime        @db.Date
+  project          String          @default("")
+  checklist        Json            @default("{}")
+  approvedById     String?         @map("approved_by") @db.Uuid
+  approvedAt       DateTime?       @map("approved_at") @db.Timestamptz
+  sentById         String?         @map("sent_by") @db.Uuid
+  sentAt           DateTime?       @map("sent_at") @db.Timestamptz
+  sentVia          String?         @map("sent_via")
+  messageId        String?         @map("message_id")
+  respondedAt      DateTime?       @map("responded_at") @db.Timestamptz
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  application      Application     @relation(fields: [applicationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  approvedBy       Staff?          @relation("offerApprover", fields: [approvedById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  sentBy           Staff?          @relation("offerSender", fields: [sentById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  revisions        OfferRevision[]
+  @@map("offers")
+  @@schema("admin")
+}
+
+model OfferRevision {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  offerId     String   @map("offer_id") @db.Uuid
+  revision    Int
+  salary      String
+  joining     DateTime @db.Date
+  project     String   @default("")
+  body        String
+  letter      String
+  createdById String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  offer       Offer    @relation(fields: [offerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  createdBy   Staff    @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@unique([offerId, revision])
+  @@map("offer_revisions")
   @@schema("admin")
 }
 

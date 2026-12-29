@@ -19,7 +19,7 @@ export function Pipeline() {
 
   return <>
     <Head title="Pipeline" note="Choose a stage to see who is in it.">
-      {!live && <button className="a5-btn a5-btn--main" onClick={() => show({ kind: "interview" })}>Schedule interview</button>}
+      <button className="a5-btn a5-btn--main" onClick={() => show({ kind: "interview" })}>Schedule interview</button>
     </Head>
     <div className="a5-flow" role="group" aria-label="Stage">
       {FLOW.map((s) => <button key={s} aria-pressed={stage === s} onClick={() => setStage(s)}><b>{inView(s).length}</b><span>{s}</span></button>)}

@@ -6,6 +6,9 @@ import { RequestError } from '../../http.js';
 import { checkResume, upload } from '../../resume.js';
 import type { ResumeStorage } from '../../storage.js';
 import { allow, staffOf } from './auth.js';
+import type { Mailer } from '../../mail.js';
+import { interviews } from './interviews.js';
+import { offers } from './offers.js';
 import { email, oneOf, optional, skills, text, uuid } from './input.js';
 import { log } from './log.js';
 import { can } from './permissions.js';
@@ -17,18 +20,27 @@ const jobStatuses = ['draft', 'open', 'paused', 'closed', 'archived'] as const;
 const inquiryStatuses = ['New', 'In progress', 'Contacted', 'Converted', 'Closed'] as const;
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
-/** Everything the screens show, in the shape they use. */
-async function snapshot(prisma: PrismaClient) {
+/** Everything the screens show, in the shape they use. An interviewer gets only their own interviews,
+ *  and of those people no contact details, notes or history. */
+async function snapshot(prisma: PrismaClient, me: { id: string; role: string }) {
+  const all = can(me.role, 'candidates.manage');
+  const booked = await prisma.interview.findMany({ take: 500, orderBy: { scheduledAt: 'desc' },
+    where: all ? {} : { interviewerId: me.id, status: { not: 'cancelled' } },
+    include: { interviewer: true, application: true, feedback: { orderBy: { version: 'desc' }, take: 1, include: { author: true } } } });
+  const only = (ids: string[]) => (all ? {} : { id: { in: ids } });
+  // salary is never sent to an interviewer
+  const made = await prisma.offer.findMany({ take: all ? 500 : 0, orderBy: { createdAt: 'desc' },
+    include: { revisions: { orderBy: { revision: 'desc' }, take: 1 }, approvedBy: true } });
   // ponytail: one snapshot of up to 500 of each; page and filter on the server when lists get that long
   const take = 500, orderBy = { createdAt: 'desc' as const };
   const [jobs, candidates, applications, inquiries, staff] = await Promise.all([
-    prisma.job.findMany({ take, orderBy, include: { details: true } }),
-    prisma.candidate.findMany({ take, orderBy, include: {
+    prisma.job.findMany({ take, orderBy, include: { details: true }, where: only(booked.map(i => i.application.jobId)) }),
+    prisma.candidate.findMany({ take, orderBy, where: only(booked.map(i => i.application.candidateId)), include: {
       resumes: { orderBy: { consentAt: 'desc' } }, notes: { orderBy: { createdAt: 'asc' }, include: { author: true } } } }),
-    prisma.application.findMany({ take, orderBy, include: { details: { include: { recruiter: true } } } }),
-    prisma.inquiry.findMany({ take, orderBy, include: {
+    prisma.application.findMany({ take, orderBy, where: only(booked.map(i => i.applicationId)), include: { details: { include: { recruiter: true } } } }),
+    prisma.inquiry.findMany({ take: all ? take : 0, orderBy, include: {
       details: { include: { owner: true } }, notes: { orderBy: { createdAt: 'asc' } } } }),
-    prisma.staff.findMany({ orderBy: { name: 'asc' } })
+    prisma.staff.findMany({ orderBy: { name: 'asc' }, where: all ? {} : { id: me.id } })
   ]);
   const history = await prisma.activity.findMany({ where: { entityType: 'application', entityId: { in: applications.map(a => a.id) } },
     orderBy: { createdAt: 'asc' } });
@@ -40,7 +52,13 @@ async function snapshot(prisma: PrismaClient) {
     if (now?.outcome && now.outcome !== was?.outcome) return now.outcome === 'active' ? 'Reopened' : 'Marked ' + now.outcome;
     return 'Moved to ' + now?.stage;
   };
-  return {
+  const result = {
+    offers: made.map(o => { const r = o.revisions[0]; return { id: o.id, applicationId: o.applicationId, status: o.status,
+      revision: o.currentRevision, salary: r.salary, joining: day(o.joining), project: o.project, body: r.body, letter: r.letter,
+      documents: o.checklist as Record<string, boolean>, approvedBy: o.approvedBy?.name ?? '', sentAt: o.sentAt ? day(o.sentAt) : '', sentVia: o.sentVia ?? '' }; }),
+    interviews: booked.map(i => { const f = i.feedback[0]; return { id: i.id, applicationId: i.applicationId,
+      when: i.scheduledAt.toISOString(), round: i.round, interviewer: i.interviewer.name, interviewerId: i.interviewerId,
+      link: i.meetingLink, status: i.status, feedback: f ? `${f.recommendation}\nTechnical ${f.technical}/5 · Communication ${f.communication}/5\n${f.comments}\n${f.author.name}, ${day(f.createdAt)}` : '' }; }),
     jobs: jobs.map(j => ({ id: j.id, title: j.title, industry: industries[j.industry], location: j.location, type: j.employmentType,
       mode: j.workMode, level: j.level, experience: j.experience, description: j.description, skills: j.skills.join(', '),
       openings: j.openings, status: j.status, created: day(j.createdAt), department: j.details?.department ?? '',
@@ -60,6 +78,10 @@ async function snapshot(prisma: PrismaClient) {
       owner: q.details?.owner?.name ?? '', notes: q.notes.map(n => n.text) })),
     users: staff.map(s => ({ id: s.id, name: s.name, email: s.email, role: s.role, active: s.active }))
   };
+  if (all) return result;
+  return { ...result,
+    candidates: result.candidates.map(c => ({ ...c, email: '', phone: '', linkedin: '', notes: [] })),
+    applications: result.applications.map(a => ({ ...a, recruiter: '', history: a.history.slice(0, 1) })) };
 }
 
 function jobInput(body: Record<string, unknown>) {
@@ -101,13 +123,11 @@ async function assignee(prisma: PrismaClient, value: unknown) {
   return staff.id;
 }
 
-export function records(prisma: PrismaClient, storage: ResumeStorage) {
+export function records(prisma: PrismaClient, storage: ResumeStorage, mailer?: Mailer) {
   const router = Router();
 
   router.get('/data', async (_req, res) => {
-    // interviewers see only their own interviews, which arrive in a later phase
-    if (!can(staffOf(res).role, 'candidates.manage')) { res.json({ jobs: [], candidates: [], applications: [], inquiries: [], users: [] }); return; }
-    res.json(await snapshot(prisma));
+    res.json({ ...await snapshot(prisma, staffOf(res)), mail: Boolean(mailer) });
   });
 
   const jobs = Router();
@@ -211,8 +231,13 @@ export function records(prisma: PrismaClient, storage: ResumeStorage) {
     }).catch(clash('This person has already applied for that job'));
     res.status(201).json({ id: row.id });
   });
-  router.get('/resumes/:id/link', manage, async (req, res) => {
-    const resume = await found(prisma.resume.findUnique({ where: { id: uuid(req.params.id) } }), 'Resume');
+  router.get('/resumes/:id/link', allow('interviews.assigned'), async (req, res) => {
+    const id = uuid(req.params.id);
+    // an interviewer may open only the resume of someone they are booked to interview
+    const me = staffOf(res);
+    if (!can(me.role, 'candidates.manage') && !await prisma.interview.findFirst({ where: { interviewerId: me.id,
+      status: { not: 'cancelled' }, application: { resumeId: id } } })) throw new RequestError(403, 'Your role does not allow this');
+    const resume = await found(prisma.resume.findUnique({ where: { id } }), 'Resume');
     if (!storage.link) throw new Error('Resume storage is not configured');
     const url = await storage.link(resume.objectPath, resume.originalName);
     await prisma.$transaction(tx => log(tx, staffOf(res).id, 'resume.opened', 'resume', resume.id));
@@ -228,10 +253,24 @@ export function records(prisma: PrismaClient, storage: ResumeStorage) {
     await prisma.$transaction(async tx => {
       const app = await found(tx.application.findUnique({ where: { id }, include: { details: true } }), 'Application');
       const before = { stage: app.stage, outcome: app.details?.outcome ?? 'active' };
-      const after = move(before, { stage, outcome }, reason);
+      const offer = await tx.offer.findUnique({ where: { applicationId: id } });
+      const after = move(before, { stage, outcome }, reason, offer?.status === 'accepted');
+      // leaving the offer behind takes it back; only a super admin can do that to an accepted one
+      const rank = (name: string) => stages.indexOf(name as never);
+      const back = rank(after.stage) < rank('Offer') && rank(before.stage) >= rank('Offer');
+      const lost = after.outcome !== 'active' && before.outcome === 'active';
+      if (offer && (back || lost) && !['declined', 'withdrawn'].includes(offer.status)) {
+        if (offer.status === 'accepted' && after.outcome !== 'withdrawn' && !can(me.role, 'offers.approve'))
+          throw new RequestError(403, 'Only a super admin can take back an accepted offer');
+        await tx.offer.update({ where: { id: offer.id }, data: { status: 'withdrawn', updatedAt: new Date() } });
+        await log(tx, me.id, 'offer.withdrawn', 'offer', offer.id, { status: 'withdrawn' });
+      }
       await tx.application.update({ where: { id }, data: { stage: after.stage } });
       await tx.applicationDetails.upsert({ where: { applicationId: id },
         create: { applicationId: id, outcome: after.outcome }, update: { outcome: after.outcome } });
+      // no call should stay booked for someone who is no longer in the running
+      if (after.outcome !== 'active') await tx.interview.updateMany({ where: { applicationId: id, status: 'scheduled' },
+        data: { status: 'cancelled', updatedAt: new Date() } });
       await log(tx, me.id, 'application.moved', 'application', id, after, before);
       // free text is personal data, so it lives in a note rather than in the permanent log
       const what = after.outcome !== before.outcome ? (after.outcome === 'active' ? 'Reopened' : 'Marked ' + after.outcome) : 'Moved to ' + after.stage;
@@ -250,6 +289,9 @@ export function records(prisma: PrismaClient, storage: ResumeStorage) {
     });
     res.json({ id });
   });
+
+  router.use('/interviews', interviews(prisma));
+  router.use('/offers', offers(prisma, mailer));
 
   const inquiries = allow('inquiries.manage');
   router.patch('/inquiries/:id', inquiries, async (req, res) => {

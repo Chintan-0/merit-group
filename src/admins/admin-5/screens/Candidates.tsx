@@ -54,7 +54,7 @@ export function Profile({ id }: { id: string }) {
       <div className="a5-head-actions"><Menu label="Manage candidate" trigger={<>Actions</>} actions={[
         { label: "Edit details", run: () => setEdit("details") },
         { label: "Add a note", run: () => setEdit("note") },
-        ...(apps[0] && !live ? [{ label: "Schedule interview", run: () => show({ kind: "interview", applicationId: apps[0].id }) }] : []),
+        ...(apps[0] ? [{ label: "Schedule interview", run: () => show({ kind: "interview", applicationId: apps[0].id }) }] : []),
         ...(live ? [] : [{ label: "Delete candidate", danger: true, run: () => confirm("Delete " + person.name + "?", "Delete", () => { go("candidates"); window.setTimeout(() => change((d) => {
           const gone = d.applications.filter((a) => a.candidateId === id).map((a) => a.id);
           d.candidates = d.candidates.filter((c) => c.id !== id);

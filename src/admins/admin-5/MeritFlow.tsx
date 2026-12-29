@@ -7,7 +7,7 @@ import { asset } from "@/lib/site";
 import { ROLE_NAMES, useSession } from "./api/session";
 import { type Db, SAMPLE, TODAY } from "./data";
 import { demoActions, liveActions } from "./actions";
-import { appRef, Avatar, Ctx, date, Dialog, Empty, lookup, Menu, type Modal, type Panel, type Store, when } from "./ui";
+import { appRef, Avatar, Ctx, date, Dialog, lookup, Menu, type Modal, type Panel, type Store, when } from "./ui";
 import { useFormMessages } from "./controls";
 import { Busy, Skeleton } from "./loaders";
 import { Modals, Panels } from "./panels";
@@ -29,8 +29,8 @@ const NAV: [group: string, items: Nav[]][] = [
   ["Management", [["offers", "Offers & Onboarding", FileCheck], ["team", "Team", ShieldCheck]]],
 ];
 const EMPTY: Db = { jobs: [], candidates: [], applications: [], inquiries: [], interviews: [], users: [], templates: [], outbox: [], offers: [] };
-// these arrive with a later phase, so signed in they say so instead of showing made-up records
-const LATER = ["interviews", "offers"];
+// a saved time, written as this computer's own date and time
+const localTime = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const TITLES = Object.fromEntries([...NAV.flatMap((g) => g[1]).map(([id, label]) => [id, label]), ["settings", "Settings"]]);
 
 function GlobalSearch({ db, go, open }: { db: Db; go: Store["go"]; open: Store["open"] }) {
@@ -130,7 +130,7 @@ export function MeritFlow() {
     setRefreshing(true);
     try {
       const data = await api<Partial<Db>>("data");
-      setDb({ ...EMPTY, ...data, users: (data.users ?? []).map((u) => ({ ...u, role: ROLE_NAMES[u.role] as Db["users"][number]["role"] })) });
+      setDb({ ...EMPTY, ...data, interviews: (data.interviews ?? []).map((i) => ({ ...i, when: localTime(i.when) })), users: (data.users ?? []).map((u) => ({ ...u, role: ROLE_NAMES[u.role] as Db["users"][number]["role"] })) });
       setLoadError("");
     } catch (e) { setLoadError((e as Error).message); }
     setLoading(false);
@@ -187,19 +187,19 @@ export function MeritFlow() {
         <div className="a5-crumb">{crumb ? <><a href={"#" + view}>{title}</a><span>/</span><b>{crumb}</b></> : <b>{title}</b>}</div>
         {!live && <span className="a5-demo">Demo data</span>}
         <GlobalSearch db={db} go={store.go} open={setPanel} />
-        <Menu label="Quick actions" trigger={<><Plus size={16} aria-hidden /><span>Quick</span></>} actions={[
+        {me.role !== "interviewer" && <Menu label="Quick actions" trigger={<><Plus size={16} aria-hidden /><span>Quick</span></>} actions={[
           { label: "Add a job", run: () => store.go("jobs/new") },
           { label: "Add a candidate", run: () => setModal({ kind: "candidate" }) },
-          ...(live ? [] : [{ label: "Schedule an interview", run: () => setModal({ kind: "interview" }) }]),
+          { label: "Schedule an interview", run: () => setModal({ kind: "interview" }) },
           { label: "Review applications", run: () => store.go("applications") },
-        ]} />
+        ]} />}
         <Menu label={"Notifications, " + alerts.length} trigger={<><Bell size={16} aria-hidden />{alerts.length > 0 && <em>{alerts.length}</em>}</>} actions={alerts.map((a) => ({ label: a.text, run: a.run }))}>{!alerts.length && <p>You’re all caught up.</p>}</Menu>
         <Menu label="Your account" trigger={<Avatar name={me.name} />} actions={[{ label: "Settings", run: () => store.go("settings") }, { label: "Sign out", run: signOut }]} />
       </header>
       <main ref={mainRef} key={view}>
         {loadError && <p className="a5-error" role="alert">{loadError} <button className="a5-btn" onClick={reload}>Try again</button></p>}
         {loading && view !== "team" ? <Skeleton view={view} />
-          : live && LATER.includes(view) ? <Empty>{TITLES[view]} is not connected yet. It comes in a later phase.</Empty> : screen}
+          : screen}
       </main>
     </div>
 

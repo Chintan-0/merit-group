@@ -9,15 +9,18 @@ export type Job = { id: string; title: string; industry: string; location: strin
 export type Candidate = { id: string; name: string; email: string; phone: string; location: string; experience: string; skills: string[]; resume: string; resumeId?: string; tags: string[]; notes: { by: string; at: string; text: string }[]; linkedin?: string };
 export type Application = { id: string; candidateId: string; jobId: string; stage: Stage; outcome: Outcome; applied: string; history: { at: string; text: string }[]; recruiter: string; resumeId?: string };
 export type Inquiry = { id: string; company: string; name: string; email: string; service: string; message: string; received: string; handled: boolean; owner: string; status?: InquiryStatus; notes?: string[] };
-export type Interview = { id: string; applicationId: string; when: string; round: string; interviewer: string; link: string; status: "scheduled" | "done" | "cancelled"; feedback: string };
+export type Interview = { id: string; applicationId: string; when: string; round: string; interviewer: string; interviewerId?: string; link: string; status: "scheduled" | "done" | "cancelled"; feedback: string };
 export type User = { id: string; name: string; email: string; role: Role; active: boolean };
 export type Template = { id: string; name: string; subject: string; body: string };
 export type Email = { id: string; to: string; subject: string; at: string };
-export type Offer = { id: string; applicationId: string; status: "draft" | "sent" | "accepted" | "declined"; salary: string; joining: string; project: string; documents: Record<string, boolean> };
+export type OfferStatus = "draft" | "pending_approval" | "approved" | "sending" | "sent" | "accepted" | "declined" | "withdrawn";
+export type Offer = { id: string; applicationId: string; status: OfferStatus; salary: string; joining: string; project: string; documents: Record<string, boolean>; revision?: number; body?: string; letter?: string; approvedBy?: string; sentAt?: string; sentVia?: string };
 
 export type Db = {
   jobs: Job[]; candidates: Candidate[]; applications: Application[]; inquiries: Inquiry[];
   interviews: Interview[]; users: User[]; templates: Template[]; outbox: Email[]; offers: Offer[];
+  /** true when the server can email offer letters */
+  mail?: boolean;
 };
 
 export const DOCUMENTS = ["Signed offer letter", "ID proof", "Address proof", "Work authorization", "Bank form"];

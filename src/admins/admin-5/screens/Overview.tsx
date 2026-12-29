@@ -13,7 +13,7 @@ export function Overview() {
   const fresh = db.applications.filter((a) => a.outcome === "active" && a.stage === "Applied").length;
   const booked = db.interviews.filter((i) => i.status === "scheduled" && i.when >= today).sort((a, b) => a.when.localeCompare(b.when));
   const owed = db.interviews.filter((i) => i.status !== "cancelled" && i.when < today && !i.feedback).length;
-  const offers = db.offers.filter((o) => o.status === "draft" || o.status === "sent").length;
+  const offers = db.offers.filter((o) => ["draft", "pending_approval", "approved", "sent"].includes(o.status)).length;
   const unread = db.inquiries.filter((q) => q.status === "New").length;
   const s = (n: number) => (n === 1 ? "" : "s");
 
@@ -21,19 +21,21 @@ export function Overview() {
     [fresh, `Review ${fresh} new application${s(fresh)}`, "Waiting at Applied", "applications", FileText, "Review"],
     [booked.length, `Confirm ${booked.length} upcoming interview${s(booked.length)}`, booked[0] ? "Next " + when(booked[0].when) : "", "interviews", CalendarDays, "Confirm"],
     [owed, `Submit feedback for ${owed} candidate${s(owed)}`, "Interview already held", "interviews", ClipboardList, "Add feedback"],
-    [offers, `Follow up ${offers} pending offer${s(offers)}`, "Draft or awaiting reply", "offers", FileCheck, "Open"],
+    [offers, `Follow up ${offers} pending offer${s(offers)}`, "To approve, send or hear back", "offers", FileCheck, "Open"],
     [unread, `Reply to ${unread} employer inquir${unread === 1 ? "y" : "ies"}`, "Not answered yet", "inquiries", Inbox, "Reply"],
   ];
-  const left = todo.filter((t) => t[0]);
+  // an interviewer only has interviews to act on
+  const mine = me.role === "interviewer";
+  const left = todo.filter((t) => t[0] && (!mine || t[3] === "interviews"));
   const feed = db.applications.flatMap((a) => a.history.map((h) => ({ ...h, id: a.id }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
 
   return <>
     <Head title={`Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}, ${me.name.split(" ")[0]}.`} note={"Here’s your recruitment activity for " + new Date(today).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }) + "."}>
-      <button className="a5-btn a5-btn--main" onClick={() => go("jobs/new")}><Plus size={15} aria-hidden />Add a job</button>
+      {!mine && <button className="a5-btn a5-btn--main" onClick={() => go("jobs/new")}><Plus size={15} aria-hidden />Add a job</button>}
     </Head>
 
     <div className="a5-metrics">
-      {([["Open jobs", openJobs, "jobs"], ["New applications", fresh, "applications"], ["Upcoming interviews", booked.length, "interviews"], ["Pending actions", left.reduce((n, t) => n + t[0], 0), "pipeline"]] as const).map(([label, n, to]) => <a key={label} href={"#" + to}><b>{n}</b><span>{label}</span></a>)}
+      {([["Open jobs", openJobs, "jobs"], ["New applications", fresh, "applications"], ["Upcoming interviews", booked.length, "interviews"], ["Pending actions", left.reduce((n, t) => n + t[0], 0), "pipeline"]] as const).filter(([, , to]) => !mine || to === "interviews").map(([label, n, to]) => <a key={label} href={"#" + to}><b>{n}</b><span>{label}</span></a>)}
     </div>
 
     <div className="a5-cols">
@@ -53,9 +55,9 @@ export function Overview() {
         {!booked.length && <p className="a5-muted">No interviews booked.</p>}
       </section>
 
-      <section className="a5-box a5-box--wide"><h2>Recent activity</h2>
+      {!mine && <section className="a5-box a5-box--wide"><h2>Recent activity</h2>
         <ol className="a5-timeline a5-timeline--cols">{feed.map((h, i) => <li key={i}><button className="a5-link" onClick={() => open({ kind: "application", id: h.id })}>{lookup(db, h.id).person.name}</button><span>{h.text === "Application received" ? "applied for " + lookup(db, h.id).job.title : h.text.toLowerCase()}</span><small>{date(h.at)}</small></li>)}</ol>
-      </section>
+      </section>}
     </div>
   </>;
 }

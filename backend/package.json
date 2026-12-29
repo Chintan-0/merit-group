@@ -17,7 +17,7 @@
     "staff:add": "tsx --env-file-if-exists=.env scripts/staff-add.ts",
     "backup": "tsx --env-file-if-exists=.env scripts/backup.ts",
     "restore": "tsx --env-file-if-exists=.env scripts/restore.ts",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test --test-concurrency=1 test/*.test.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.0",
@@ -25,12 +25,15 @@
     "dotenv": "^17.0.0",
     "express": "^5.0.0",
     "express-rate-limit": "^8.7.6",
-    "multer": "^2.0.0"
+    "multer": "^2.0.0",
+    "nodemailer": "^11.4.1",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
     "@types/multer": "^2.0.0",
     "@types/node": "^22.0.0",
+    "@types/nodemailer": "^8.0.2",
     "prisma": "6.19.0",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0"

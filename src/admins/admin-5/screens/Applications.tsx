@@ -62,7 +62,7 @@ export function Applications() {
       { label: "Actions", narrow: true, cell: (a) => <Menu label={"Actions for " + name(a)} actions={[
         { label: "Open", run: () => open({ kind: "application", id: a.id }) },
         ...(a.outcome === "active" && a.stage !== "Joined" ? [{ label: "Move to " + STAGES[STAGES.indexOf(a.stage) + 1], run: () => moves.stage(a, STAGES[STAGES.indexOf(a.stage) + 1]) }] : []),
-        ...(live ? [] : [{ label: "Schedule interview", run: () => show({ kind: "interview", applicationId: a.id }) }]),
+        { label: "Schedule interview", run: () => show({ kind: "interview", applicationId: a.id }) },
         ...(mine && a.recruiter !== mine.name ? [{ label: "Assign to me", run: () => act.assign(a.id, mine.id) }] : []),
       ]} /> },
     ]} />

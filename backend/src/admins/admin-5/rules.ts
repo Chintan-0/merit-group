@@ -5,7 +5,7 @@ export const outcomes = ['active', 'rejected', 'withdrawn'] as const;
 type State = { stage: string; outcome: string };
 
 /** The one place that says which moves are allowed. Returns the new state, or refuses with why. */
-export function move(from: State, to: { stage?: string; outcome?: string }, reason: string | null): State {
+export function move(from: State, to: { stage?: string; outcome?: string }, reason: string | null, accepted = false): State {
   const need = (why: string) => { if (!reason) throw new RequestError(400, why); };
   const refuse = (why: string) => { throw new RequestError(409, why); };
   if (from.stage === 'Joined') refuse('This person has joined; the record is final');
@@ -20,8 +20,7 @@ export function move(from: State, to: { stage?: string; outcome?: string }, reas
   if (!to.stage || to.stage === from.stage) refuse('Nothing to change');
   if (from.outcome !== 'active') refuse('Reopen the application first');
   const now = stages.indexOf(from.stage as never), next = stages.indexOf(to.stage as never);
-  // offers arrive in a later phase; until then nobody can be shown as having accepted one
-  if (next >= stages.indexOf('Onboarding')) refuse('Onboarding and Joined need an accepted offer, which is not built yet');
+  if (next >= stages.indexOf('Onboarding') && !accepted) refuse('Onboarding and Joined need an accepted offer');
   if (to.stage === 'Offer' && from.stage !== 'Selected') refuse('An offer needs the candidate to be Selected first');
   if (next !== now + 1) need('Give a reason for skipping or going back');
   return { stage: to.stage!, outcome: 'active' };

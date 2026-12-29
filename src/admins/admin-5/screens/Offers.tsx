@@ -24,9 +24,9 @@ export function Offers() {
   const rows = all.filter((r) => group(r) === tab);
   const count = (g: string) => all.filter((r) => group(r) === g).length;
   // offer, sent, accepted, onboarding, joined
-  const step = (r: Row) => ({ joined: 5, onboarding: 4, accepted: 3, pending: r.offer?.status === "sent" ? 2 : r.offer ? 1 : 0 })[group(r)]!;
+  const step = (r: Row) => ({ joined: 5, onboarding: 4, accepted: 3, pending: r.offer?.status === "sent" ? 2 : r.offer && r.offer.status !== "declined" && r.offer.status !== "withdrawn" ? 1 : 0 })[group(r)]!;
   const act = (r: Row) => (r.offer ? open({ kind: "offer", id: r.offer.id }) : show({ kind: "offer", applicationId: r.applicationId }));
-  const label = (r: Row) => (!r.offer ? "Prepare offer" : r.offer.status === "draft" ? "Review offer" : r.offer.status === "sent" ? "Record reply" : tab === "accepted" ? "Start onboarding" : tab === "onboarding" ? "Update" : "View");
+  const label = (r: Row) => (!r.offer ? "Prepare offer" : r.offer.status === "draft" ? "Review offer" : r.offer.status === "pending_approval" ? "Approve" : r.offer.status === "approved" ? "Send" : r.offer.status === "sent" ? "Record reply" : tab === "accepted" ? "Start onboarding" : tab === "onboarding" ? "Update" : "View");
 
   return <>
     <Head title="Offers & Onboarding" note="From selected to joined." />

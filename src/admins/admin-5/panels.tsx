@@ -2,19 +2,20 @@
 
 // The right-hand detail panels and the short forms that open over the page.
 import { useState } from "react";
-import { Check, ExternalLink, FileText, Video } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, FileText, Video } from "lucide-react";
+import { FIELDS, preview, TEMPLATE } from "./letter";
+import { useSession } from "./api/session";
 import { useMoves } from "./moves";
 import { type Db, DOCUMENTS, INQUIRY_STATUSES, type InquiryStatus, type Stage, STAGES } from "./data";
-import { appRef, Avatar, Badge, date, Dialog, Facts, lookup, type Modal, moveTo, type Panel, statusOf, useStore, when } from "./ui";
+import { appRef, Avatar, Badge, date, Dialog, Facts, lookup, type Modal, type Panel, statusOf, useStore, when } from "./ui";
 import { DateInput, FileInput, Select } from "./controls";
 
 const form = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
-const team = (db: Db) => db.users.filter((u) => u.active).map((u) => u.name);
 const staff = (db: Db) => db.users.filter((u) => u.active && u.role !== "Interviewer");
 const idOf = (db: Db, name: string) => db.users.find((u) => u.name === name)?.id ?? "";
 
 function ApplicationPanel({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, live, act, open, show } = useStore();
+  const { db, act, open, show } = useStore();
   const moves = useMoves();
   const { app, person, job } = lookup(db, id);
   const [note, setNote] = useState("");
@@ -39,9 +40,9 @@ function ApplicationPanel({ id, onClose }: { id: string; onClose: () => void }) 
     <form className="a5-row" onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; act.addNote(person.id, note.trim()); setNote(""); }}>
       <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note" aria-label="Add a note" /><button className="a5-btn">Add</button>
     </form>
-    {!live && <><h4>Interviews</h4>
+    <h4>Interviews</h4>
     {interviews.map((i) => <button className="a5-line" key={i.id} onClick={() => open({ kind: "interview", id: i.id })}><span>{i.round}<small>{when(i.when)} · {i.interviewer}</small></span><Badge>{i.status}</Badge></button>)}
-    {app.outcome === "active" && <button className="a5-btn" onClick={() => show({ kind: "interview", applicationId: id })}>Schedule interview</button>}</>}
+    {app.outcome === "active" && <button className="a5-btn" onClick={() => show({ kind: "interview", applicationId: id })}>Schedule interview</button>}
     <h4>Timeline</h4>
     <ol className="a5-timeline">{[...app.history].reverse().map((h, i) => <li key={i}><span>{h.text}</span><small>{date(h.at)}</small></li>)}</ol>
     <footer>
@@ -67,26 +68,46 @@ function CandidatePanel({ id, onClose }: { id: string; onClose: () => void }) {
   </Dialog>;
 }
 
+/** The invitation to paste into an email or message, with the time zone spelled out. */
+const invite = (name: string, job: string, round: string, at: string, link: string) => `Hello ${name},
+
+${round} for ${job} with Merit Group
+${new Date(at).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
+Join: ${link}
+
+Merit Group`;
+
 function InterviewPanel({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, change, show, confirm } = useStore();
-  const i = db.interviews.find((x) => x.id === id)!;
-  const { person, job } = lookup(db, i.applicationId);
+  const { db, act, show, confirm, toast } = useStore();
+  const { me } = useSession();
+  const [again, setAgain] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const i = db.interviews.find((x) => x.id === id);
+  if (!i) return null;
+  const { app, person, job } = lookup(db, i.applicationId);
+  const manages = me.role !== "interviewer";
+  const copy = () => navigator.clipboard.writeText(invite(person.name, job.title, i.round, i.when, i.link))
+    .then(() => toast("Invite copied"), () => toast("Could not copy. Select the link and copy it.", true));
   return <Dialog drawer title="Interview" onClose={onClose}>
     <div className="a5-person"><Avatar large name={person.name} /><div><h3>{person.name}</h3><p>{job.title}</p><p>{person.email}</p></div></div>
-    <Facts rows={[["Round", i.round], ["When", when(i.when)], ["Interviewer", i.interviewer], ["Status", <Badge key="s">{i.status}</Badge>], ["Meeting", <a key="m" className="a5-link" href={i.link} target="_blank" rel="noreferrer">{i.link.replace("https://", "")}<ExternalLink size={12} aria-hidden /></a>]]} />
+    <Facts rows={[["Round", i.round], ["When", when(i.when) + " (your time)"], ["Interviewer", i.interviewer], ["Status", <Badge key="s">{i.status}</Badge>], ["Meeting", <a key="m" className="a5-link" href={i.link} target="_blank" rel="noreferrer">{i.link.replace("https://", "")}<ExternalLink size={12} aria-hidden /></a>], ["Resume", <button key="r" className="a5-link" onClick={() => act.openResume(app.resumeId ?? "")}><FileText size={13} aria-hidden />{person.resume}</button>]]} />
     <h4>Feedback</h4>
-    {i.feedback ? <p className="a5-note a5-pre">{i.feedback}</p> : i.status === "cancelled" ? <p className="a5-muted">This interview was cancelled.</p> :
-      <form className="a5-form" onSubmit={(e) => { const v = form(e); change((d) => { const x = d.interviews.find((y) => y.id === id)!; x.status = "done"; x.feedback = `${v.recommend}\nTechnical ${v.technical}/5 · Communication ${v.communication}/5\n${v.comments}`; }, "Feedback saved"); }}>
-        <label>Recommendation<Select name="recommend" required defaultValue=""><option value="" disabled>Choose one</option><option>Move forward</option><option>Another round</option><option>Do not move forward</option></Select></label>
+    {i.feedback && !again ? <><p className="a5-note a5-pre">{i.feedback}</p><button className="a5-link" onClick={() => setAgain(true)}>Correct this feedback</button></>
+      : i.status === "cancelled" ? <p className="a5-muted">This interview was cancelled.</p> :
+      <form className="a5-form" onSubmit={async (e) => { const v = form(e); setBusy(true); if (await act.giveFeedback(id, v as Parameters<typeof act.giveFeedback>[1])) setAgain(false); setBusy(false); }}>
+        <label>Recommendation<Select name="recommendation" required defaultValue=""><option value="" disabled>Choose one</option><option>Move forward</option><option>Another round</option><option>Do not move forward</option></Select></label>
         <div className="a5-two">{["technical", "communication"].map((k) => <label key={k}>{k[0].toUpperCase() + k.slice(1)}<Select name={k} defaultValue="3">{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</Select></label>)}</div>
-        <label>Comments<textarea name="comments" rows={3} required /></label>
-        <button className="a5-btn a5-btn--main">Submit feedback</button>
+        <label>Comments<textarea name="comments" rows={3} maxLength={3000} required /></label>
+        <button className="a5-btn a5-btn--main" disabled={busy}>Submit feedback</button>
       </form>}
     <footer>
       {i.status === "scheduled" && <>
         <a className="a5-btn" href={i.link} target="_blank" rel="noreferrer"><Video size={15} aria-hidden />Join</a>
-        <button className="a5-btn" onClick={() => show({ kind: "interview", id })}>Reschedule</button>
-        <button className="a5-btn a5-btn--danger" onClick={() => confirm("Cancel this interview?", "Cancel interview", () => change((d) => { d.interviews.find((y) => y.id === id)!.status = "cancelled"; }, "Interview cancelled"))}>Cancel interview</button>
+        {manages && <>
+          <button className="a5-btn" onClick={copy}><Copy size={15} aria-hidden />Copy invite</button>
+          <button className="a5-btn" onClick={() => show({ kind: "interview", id })}>Reschedule</button>
+          <button className="a5-btn a5-btn--danger" onClick={() => confirm("Cancel this interview?", "Cancel interview", () => act.cancelInterview(id))}>Cancel interview</button>
+        </>}
       </>}
     </footer>
   </Dialog>;
@@ -112,26 +133,80 @@ function InquiryPanel({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 function OfferPanel({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, change, show } = useStore();
-  const o = db.offers.find((x) => x.id === id)!;
+  const { db, act, show, confirm, today } = useStore();
+  const { me } = useSession();
+  const o = db.offers.find((x) => x.id === id);
+  if (!o) return null;
   const { app, person, job } = lookup(db, o.applicationId);
-  const set = (fn: (x: Db["offers"][number]) => void, note: string) => change((d) => fn(d.offers.find((y) => y.id === id)!), note);
+  const boss = me.role === "super_admin";
+  const closed = app.outcome !== "active";
   const done = DOCUMENTS.filter((k) => o.documents[k]).length;
+  const letter = o.letter ?? preview(o.body ?? TEMPLATE, { name: person.name, job: job.title, location: job.location, type: job.type, salary: o.salary, joining: o.joining, project: o.project, today });
+  const edit = () => show({ kind: "offer", applicationId: app.id, id });
+  const approve = () => confirm(db.mail ? `Approve and email this letter to ${person.email}?` : "Approve this offer letter?", db.mail ? "Approve and send" : "Approve", () => act.approveOffer(id, o.revision ?? 1, !!db.mail));
+  const withdraw = <button className="a5-btn a5-btn--danger" onClick={() => confirm("Withdraw this offer?", "Withdraw offer", () => act.withdrawOffer(id))}>Withdraw</button>;
   return <Dialog drawer title="Offer & onboarding" onClose={onClose}>
-    <div className="a5-person"><Avatar large name={person.name} /><div><h3>{person.name}</h3><p>{job.title}</p></div></div>
-    <Facts rows={[["Offer", <Badge key="s">{o.status}</Badge>], ["Salary", o.salary], ["Joining", date(o.joining)], ["Project", o.project || "Not allocated"], ["Stage", app.stage]]} />
+    <div className="a5-person"><Avatar large name={person.name} /><div><h3>{person.name}</h3><p>{job.title}</p><p>{person.email}</p></div></div>
+    <Facts rows={[["Offer", <Badge key="s">{o.status}</Badge>], ["Salary", o.salary], ["Joining", date(o.joining)], ["Project", o.project || "Not allocated"], ["Stage", app.stage], ...(o.approvedBy ? [["Approved by", o.approvedBy] as [string, string]] : []), ...(o.sentAt ? [["Sent", date(o.sentAt) + (o.sentVia === "email" ? " by email" : " by hand")] as [string, string]] : [])]} />
+    {o.status === "pending_approval" && !boss && <p className="a5-muted">Waiting for a super admin to approve it.</p>}
+    {o.status === "approved" && !db.mail && <p className="a5-muted">Email is not set up. Download the letter, send it yourself, then mark it as sent.</p>}
     {o.status === "accepted" && <>
       <h4>Documents · {done} of {DOCUMENTS.length}</h4>
       <progress max={DOCUMENTS.length} value={done} />
-      {DOCUMENTS.map((k) => <label className="a5-check" key={k}><input type="checkbox" checked={!!o.documents[k]} onChange={() => set((x) => { x.documents[k] = !x.documents[k]; }, "Checklist updated")} />{k}</label>)}
+      {DOCUMENTS.map((k) => <label className="a5-check" key={k}><input type="checkbox" checked={!!o.documents[k]} onChange={() => act.tickDocument(id, k, !o.documents[k])} />{k}</label>)}
     </>}
+    <h4>Letter</h4>
+    <p className="a5-note a5-pre">{letter}</p>
     <footer>
-      {o.status === "draft" && <button className="a5-btn a5-btn--main" onClick={() => set((x) => { x.status = "sent"; }, "Marked as sent (nothing was emailed)")}>Approve and mark sent</button>}
-      {o.status === "sent" && <><button className="a5-btn a5-btn--main" onClick={() => set((x) => { x.status = "accepted"; }, "Marked accepted")}><Check size={15} aria-hidden />Mark accepted</button><button className="a5-btn" onClick={() => set((x) => { x.status = "declined"; }, "Marked declined")}>Declined</button></>}
-      {o.status === "accepted" && app.stage !== "Onboarding" && app.stage !== "Joined" && <button className="a5-btn a5-btn--main" onClick={() => change((d) => moveTo(d, app.id, "Onboarding"), "Onboarding started")}>Start onboarding</button>}
-      {o.status === "accepted" && app.stage === "Onboarding" && <button className="a5-btn a5-btn--main" onClick={() => change((d) => moveTo(d, app.id, "Joined"), "Joining confirmed")}>Confirm joined</button>}
-      {app.stage !== "Joined" && <button className="a5-btn" onClick={() => show({ kind: "offer", applicationId: app.id, id })}>{o.status === "accepted" ? "Update joining information" : "Edit offer"}</button>}
+      <button className="a5-btn" onClick={() => act.downloadOffer(id)}><Download size={15} aria-hidden />Download PDF</button>
+      {!closed && <>
+        {(o.status === "draft" || o.status === "pending_approval") && boss && <button className="a5-btn a5-btn--main" onClick={approve}><Check size={15} aria-hidden />{db.mail ? "Approve and send" : "Approve"}</button>}
+        {o.status === "draft" && !boss && <button className="a5-btn a5-btn--main" onClick={() => act.submitOffer(id)}>Send for approval</button>}
+        {(o.status === "approved" || o.status === "sending") && db.mail && <button className="a5-btn a5-btn--main" onClick={() => act.sendOffer(id)}>Email it</button>}
+        {o.status === "approved" && <button className="a5-btn" onClick={() => act.markSent(id)}>Mark as sent</button>}
+        {o.status === "sent" && <><button className="a5-btn a5-btn--main" onClick={() => act.answerOffer(id, "accepted")}><Check size={15} aria-hidden />Mark accepted</button><button className="a5-btn" onClick={() => act.answerOffer(id, "declined")}>Declined</button>{withdraw}</>}
+        {o.status === "accepted" && app.stage !== "Onboarding" && app.stage !== "Joined" && <button className="a5-btn a5-btn--main" onClick={() => act.moveStage(app.id, "Onboarding")}>Start onboarding</button>}
+        {o.status === "accepted" && app.stage === "Onboarding" && <button className="a5-btn a5-btn--main" onClick={() => confirm(`Confirm that ${person.name} has joined? This cannot be undone.`, "Confirm joined", () => act.moveStage(app.id, "Joined"))}>Confirm joined</button>}
+        {o.status === "accepted" && app.stage !== "Joined" && boss && withdraw}
+        {o.status !== "sent" && o.status !== "sending" && app.stage !== "Joined" && <button className="a5-btn" onClick={edit}>{o.status === "accepted" ? "Update joining information" : o.status === "declined" || o.status === "withdrawn" ? "Offer again" : "Edit letter"}</button>}
+      </>}
     </footer>
+  </Dialog>;
+}
+
+/** The letter builder: the details, the wording, and what the candidate will read. */
+function OfferBuilder({ applicationId, id, onClose }: { applicationId: string; id?: string; onClose: () => void }) {
+  const { db, act, open, today } = useStore();
+  const old = db.offers.find((o) => o.id === id);
+  const { person, job } = lookup(db, applicationId);
+  const joiningOnly = old?.status === "accepted";
+  const [draft, setDraft] = useState({ salary: old?.salary ?? "", joining: old?.joining ?? "", project: old?.project ?? "", body: old?.body ?? TEMPLATE });
+  const [busy, setBusy] = useState(false);
+  const set = (key: keyof typeof draft) => (e: { target: { value: string } }) => { const value = e.target.value; setDraft((d) => ({ ...d, [key]: value })); };
+  return <Dialog title={joiningOnly ? "Joining information" : old ? "Edit offer letter" : "Prepare offer"} onClose={onClose}>
+    <form className="a5-form" onSubmit={async (e) => {
+      e.preventDefault();
+      setBusy(true);
+      const saved = await act.saveOffer(old?.id ?? "", { applicationId, ...draft });
+      setBusy(false);
+      if (!saved) return;
+      onClose();
+      open({ kind: "offer", id: saved });
+    }}>
+      <p className="a5-muted">{person.name} · {job.title}</p>
+      <div className="a5-two">
+        {!joiningOnly && <label>Salary *<input required maxLength={120} placeholder="e.g. $95,000 per year" value={draft.salary} onChange={set("salary")} /></label>}
+        <label>Joining date *<DateInput type="date" required value={draft.joining} onChange={set("joining")} /></label>
+      </div>
+      <label>Project<input maxLength={120} value={draft.project} onChange={set("project")} /></label>
+      {!joiningOnly && <>
+        <label>Letter wording<textarea rows={10} required maxLength={8000} value={draft.body} onChange={set("body")} /></label>
+        <p className="a5-muted">These are filled in for you: {FIELDS}</p>
+        <h4>Preview</h4>
+        <p className="a5-note a5-pre">{preview(draft.body, { ...draft, name: person.name, job: job.title, location: job.location, type: job.type, today })}</p>
+      </>}
+      <div className="a5-row a5-row--end"><button type="button" className="a5-btn" onClick={onClose}>Cancel</button><button className="a5-btn a5-btn--main" disabled={busy}>{busy ? "Saving…" : "Save"}</button></div>
+    </form>
   </Dialog>;
 }
 
@@ -175,45 +250,26 @@ export function Modals({ modal, onClose }: { modal: Modal; onClose: () => void }
     const old = db.interviews.find((i) => i.id === modal.id);
     const chosen = old?.applicationId ?? modal.applicationId ?? "";
     return <Dialog title={old ? "Reschedule interview" : "Schedule an interview"} onClose={onClose}>
-      <form className="a5-form" onSubmit={(e) => {
-        const v = form(e); const id = old?.id ?? "i" + uid();
-        change((d) => {
-          const next = { id, applicationId: v.application ?? chosen, when: v.when, round: v.round, interviewer: v.interviewer, link: v.link, status: "scheduled" as const, feedback: "" };
-          if (old) Object.assign(d.interviews.find((i) => i.id === id)!, next); else d.interviews.push(next);
-        }, old ? "Interview rescheduled" : "Interview scheduled (no invite was sent)");
+      <form className="a5-form" onSubmit={async (e) => {
+        const v = form(e);
+        setBusy(true);
+        const id = await act.saveInterview(old?.id ?? "", { applicationId: v.application ?? chosen, when: v.when, round: v.round, interviewerId: v.interviewer, link: v.link });
+        setBusy(false);
+        if (!id) return;
         onClose();
         open({ kind: "interview", id });
       }}>
         <label>Candidate *<Select name="application" required defaultValue={chosen} disabled={!!old}><option value="" disabled>Choose a candidate</option>{db.applications.filter((a) => a.outcome === "active" && a.stage !== "Joined").map((a) => <option key={a.id} value={a.id}>{lookup(db, a.id).person.name} · {lookup(db, a.id).job.title}</option>)}</Select></label>
         <div className="a5-two"><label>Round<Select name="round" defaultValue={old?.round}>{["Screening call", "First interview", "Technical interview", "Final interview"].map((r) => <option key={r}>{r}</option>)}</Select></label>
           <label>Date and time *<DateInput name="when" type="datetime-local" required defaultValue={old?.when} /></label></div>
-        <label>Interviewer<Select name="interviewer" defaultValue={old?.interviewer}>{team(db).map((n) => <option key={n}>{n}</option>)}</Select></label>
-        <label>Meeting link *<input name="link" type="url" required placeholder="Google Meet or Teams link" defaultValue={old?.link} /></label>
-        {buttons(old ? "Save new time" : "Schedule")}
+        <label>Interviewer<Select name="interviewer" defaultValue={old ? old.interviewerId ?? idOf(db, old.interviewer) : undefined}>{db.users.filter((u) => u.active).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></label>
+        <label>Meeting link *<input name="link" type="url" required pattern="https://.*" title="Starts with https://" placeholder="Paste a Google Meet, Zoom or Teams link" defaultValue={old?.link} /></label>
+        <div className="a5-row a5-row--end"><button type="button" className="a5-btn" onClick={onClose}>Cancel</button><button className="a5-btn a5-btn--main" disabled={busy}>{busy ? "Saving…" : old ? "Save changes" : "Schedule"}</button></div>
       </form>
     </Dialog>;
   }
 
-  if (modal.kind === "offer") {
-    const old = db.offers.find((o) => o.id === modal.id);
-    const { person, job } = lookup(db, modal.applicationId);
-    return <Dialog title={old ? "Joining information" : "Prepare offer"} onClose={onClose}>
-      <form className="a5-form" onSubmit={(e) => {
-        const v = form(e); const id = old?.id ?? "o" + uid();
-        change((d) => {
-          if (old) Object.assign(d.offers.find((o) => o.id === id)!, { salary: v.salary, joining: v.joining, project: v.project });
-          else { d.offers.push({ id, applicationId: modal.applicationId, status: "draft", salary: v.salary, joining: v.joining, project: v.project, documents: {} }); moveTo(d, modal.applicationId, "Offer"); }
-        }, old ? "Saved" : "Offer drafted");
-        onClose();
-        open({ kind: "offer", id });
-      }}>
-        <p className="a5-muted">{person.name} · {job.title}</p>
-        <div className="a5-two"><label>Salary *<input name="salary" required defaultValue={old?.salary} /></label><label>Joining date *<DateInput name="joining" type="date" required defaultValue={old?.joining} /></label></div>
-        <label>Project<input name="project" defaultValue={old?.project} /></label>
-        {buttons(old ? "Save" : "Save draft")}
-      </form>
-    </Dialog>;
-  }
+  if (modal.kind === "offer") return <OfferBuilder applicationId={modal.applicationId} id={modal.id} onClose={onClose} />;
 
   return <Dialog title="Invite a team member" onClose={onClose}>
     <form className="a5-form" onSubmit={(e) => { const v = form(e); change((d) => { d.users.push({ id: "u" + uid(), name: v.name, email: v.email, role: v.role as Db["users"][number]["role"], active: true }); }, "Added (no email was sent)"); onClose(); }}>

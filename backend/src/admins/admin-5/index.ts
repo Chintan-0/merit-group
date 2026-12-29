@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { PrismaClient } from '@prisma/client';
 import type { ResumeStorage } from '../../storage.js';
+import type { Mailer } from '../../mail.js';
 import { records } from './records.js';
 import { signedIn, staffOf } from './auth.js';
 import type { Identity } from './identity.js';
@@ -9,7 +10,7 @@ import { capabilities } from './permissions.js';
 import { staffView, team } from './team.js';
 
 /** Admin 5 (Merit Flow). Everything here needs a signed-in, active staff member. */
-export function adminFive(prisma: PrismaClient, identity: Identity, storage: ResumeStorage) {
+export function adminFive(prisma: PrismaClient, identity: Identity, storage: ResumeStorage, mailer?: Mailer) {
   const router = Router();
   // only refused requests count, so normal work is never slowed
   router.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false,
@@ -20,6 +21,6 @@ export function adminFive(prisma: PrismaClient, identity: Identity, storage: Res
     res.json({ ...staffView(me), capabilities: capabilities(me.role) });
   });
   router.use('/team', team(prisma, identity));
-  router.use(records(prisma, storage));
+  router.use(records(prisma, storage, mailer));
   return router;
 }
