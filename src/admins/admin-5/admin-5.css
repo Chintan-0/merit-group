@@ -203,10 +203,11 @@
 .a5-brand::after{width:190px;height:190px;right:-40px;bottom:-20px}
 .a5-brand img{width:140px;height:auto}
 .a5-eyebrow{display:inline-block;margin-bottom:14px;padding:5px 11px;border-radius:99px;border:1px solid rgba(143,176,255,.3);background:rgba(55,103,232,.18);color:#b9cdff;font-size:11px;font-weight:700;letter-spacing:.14em}
-.a5-brand h2{margin:0 0 8px;font-family:var(--body);font-size:clamp(28px,3vw,40px);letter-spacing:-.02em;color:#fff}
+.a5-brand h2{max-width:13ch;margin:0 0 14px;line-height:1.15;font-family:var(--body);font-size:clamp(28px,3vw,40px);letter-spacing:-.02em;color:#fff}
 .a5-brand p{margin:0 0 30px;max-width:34ch;color:#c3cde0;font-size:1.05rem}
 .a5-brand ul{list-style:none;margin:0;padding:0;display:grid;gap:16px;color:#e4e9f4;font-size:.93rem}
-.a5-brand li{display:flex;align-items:center;gap:13px}
+.a5-brand li{display:flex;align-items:flex-start;gap:13px}
+.a5-brand li span{max-width:36ch;color:#aeb9d0;font-size:.86rem;line-height:1.45}.a5-brand li strong{display:block;color:#fff;font-size:.93rem}
 .a5-brand li i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);color:#8fb0ff}
 .a5-brand small{color:#9aa7c0}
 .a5-enter{display:grid;place-items:center;padding:32px 20px}
@@ -230,14 +231,19 @@
 .a5-password button:hover{background:var(--soft);color:var(--blue)}
 .a5-card .a5-btn{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:10px;font-weight:600}
 .a5-card .a5-btn--main{box-shadow:0 8px 18px -10px rgba(55,103,232,.9)}
-.a5-card .a5-btn:disabled{opacity:.65;cursor:progress}
+.a5-card .a5-btn:disabled{opacity:.75;cursor:progress}
 .a5-textlink{justify-self:end;margin-top:-8px;padding:2px 0;border:0;border-radius:4px;background:none;color:var(--blue);font:inherit;font-weight:600;cursor:pointer}
 .a5-textlink--center{justify-self:center;margin-top:0}
 .a5-textlink:hover{text-decoration:underline}
 .a5-card button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.a5-card>.a5-staff{display:flex;align-items:center;gap:12px;margin:24px 0 0;color:var(--mute);font-size:.8rem;white-space:nowrap;justify-content:center}
-.a5-staff::before,.a5-staff::after{content:"";flex:1;height:1px;background:var(--line)}
-.a5-staff svg{margin-right:-7px}
+.a5-card>.a5-staff{display:flex;align-items:center;justify-content:center;gap:7px;margin:22px 0 0;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:.8rem;text-align:center}
+.a5-staff svg{flex:none}
+.a5-spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:a5spin .7s linear infinite}
+@keyframes a5spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.a5-spin{animation-duration:2s}}
+.a5-card{position:relative}
+html[data-a5-returning] .a5-signin .a5-card>*{visibility:hidden}
+html[data-a5-returning] .a5-signin .a5-card::after{content:"Checking your sign-in…";position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
 .a5-invite{display:flex;gap:11px;margin-top:18px;padding:13px 15px;border-radius:12px;background:#f3f6fe;border:1px solid #e1e8fb}
 .a5-invite svg{flex:none;margin-top:1px;color:var(--blue)}
 .a5-invite p{margin:0;color:var(--mute)}
@@ -261,4 +267,7 @@ body:has(.a5-signin) .adsw{display:none}
   .a5-card{padding:26px 20px 22px}
   .a5-card__mark{display:none}
   .a5-card .a5-field input{font-size:16px}
+  .a5-enter{padding-top:14px}
+  .a5-card>.a5-staff{margin-top:16px;padding-top:14px;font-size:.74rem}
+  .a5-invite{margin-top:12px;padding:10px 12px}
 }
