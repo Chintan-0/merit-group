@@ -355,3 +355,10 @@ html:has(.a5-signin){background:#f5f7fb}
 .a5 .a5-pop:has(>.a5-form) button.is-danger{color:#b4332f}
 /* panels with fields in them stay light, with a firmer edge */
 .a5 .a5-pop:has(>.a5-form),.a5 .a5-cal{border-color:#c6d1e6;box-shadow:0 20px 44px -14px #14243d73}
+/* slim scrollbars in dropdowns: no arrows, no white track */
+.a5 :is(.a5-list,.a5-pop)::-webkit-scrollbar{width:10px}
+.a5 :is(.a5-list,.a5-pop)::-webkit-scrollbar-track{background:transparent;margin:6px 0}
+.a5 :is(.a5-list,.a5-pop)::-webkit-scrollbar-button{display:none}
+.a5 :is(.a5-list,.a5-pop)::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:99px;background:#8d9bbb80 padding-box}
+.a5 :is(.a5-list,.a5-pop)::-webkit-scrollbar-thumb:hover{background:#8d9bbbcc padding-box}
+@supports not selector(::-webkit-scrollbar){.a5 :is(.a5-list,.a5-pop){scrollbar-width:thin;scrollbar-color:#8d9bbb80 transparent}}

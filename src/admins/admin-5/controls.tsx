@@ -30,8 +30,8 @@ function place(button: HTMLElement, pop: HTMLElement) {
   pop.style.minWidth = r.width + "px";
   pop.style.maxHeight = "";
   const below = window.innerHeight - r.bottom - 12;
-  const up = below < Math.min(pop.scrollHeight, 280) && r.top > below;
-  pop.style.maxHeight = Math.min(pop.classList.contains("a5-cal") ? 420 : 280, up ? r.top - 12 : below) + "px";
+  const up = below < Math.min(pop.scrollHeight, 380) && r.top > below;
+  pop.style.maxHeight = Math.min(pop.classList.contains("a5-cal") ? 420 : 380, up ? r.top - 12 : below) + "px";
   pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + "px";
   pop.style.top = (up ? r.top - pop.offsetHeight - 4 : r.bottom + 4) + "px";
 }
