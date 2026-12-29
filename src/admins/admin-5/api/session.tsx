@@ -85,7 +85,7 @@ export function SignInGate({ children }: { children: ReactNode }) {
     await load();
   });
   const forgot = submit(async (f) => {
-    const { error } = await client.auth.resetPasswordForEmail(String(f.get("email")), { redirectTo: window.location.origin + "/admin-5/" });
+    const { error } = await client.auth.resetPasswordForEmail(String(f.get("email")), { redirectTo: window.location.origin + "/admin/" });
     if (error) throw new Error("Could not send the link. Try again later.");
     setNote("If that address has an account, a reset link is on its way.");
   });

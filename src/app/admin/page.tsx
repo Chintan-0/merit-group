@@ -1,13 +1,10 @@
-import { Admin } from "@/components/Admin";
-import { PageShell } from "@/components/PageShell";
+import { SignInGate } from "@/admins/admin-5/api/session";
+import { MeritFlow } from "@/admins/admin-5/MeritFlow";
+import "@/admins/admin-5/admin-5.css";
 import { pageMeta } from "@/lib/meta";
 
-export const metadata = pageMeta("Recruiter workspace | Merit Group Inc.", "Manage candidates, jobs and interviews.", "/admin/");
+export const metadata = pageMeta("Merit Flow | Merit Group Inc.", "Recruitment workspace for Merit Group staff.", "/admin/");
 
 export default function Page() {
-  return (
-    <PageShell page="admin" app>
-      <Admin />
-    </PageShell>
-  );
+  return <SignInGate><MeritFlow /></SignInGate>;
 }

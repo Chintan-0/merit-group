@@ -4,12 +4,12 @@ Each admin lives in its own folder, so one can be removed without touching anoth
 
 | Admin | Page | Frontend | Backend |
 | --- | --- | --- | --- |
-| Demo workspace (sample data) | `/admin/` | `src/components/Admin.tsx` | none |
+| Demo workspace (sample data) | `/admin-demo/` | `src/components/Admin.tsx` | none |
 | Admin 1 | `/admin-1/` | `src/app/admin-1/`, `src/admins/admin-1/` | `backend/src/admins/admin-1.ts` |
 | Admin 2 (design preview, sample data) | `/admin-2/` | `src/app/admin-2/`, `src/admins/admin-2/` | none yet |
 | Admin 3, hiring board (concept, sample data) | `/admin-3/` | `src/app/admin-3/`, `src/admins/admin-3/` | none |
 | Admin 4, focus desk (concept, sample data) | `/admin-4/` | `src/app/admin-4/`, `src/admins/admin-4/` | none |
-| Admin 5, Merit Flow (UI design, demo data) | `/admin-5/` | `src/app/admin-5/`, `src/admins/admin-5/` | none |
+| Admin 5, Merit Flow (staff workspace) | `/admin/` (`/admin-5/` redirects) | `src/app/admin/`, `src/admins/admin-5/` | `/api/admin-5/`, `admin` schema |
 
 Rules for a new admin: its own folders and `/api/admin-N/` routes, no imports from another admin,
 and any tables only it needs in their own database schema. Do not rename or drop the shared tables.
@@ -32,7 +32,7 @@ Sign-in turns on only when the website has `BACKEND_URL`, `NEXT_PUBLIC_SUPABASE_
 To turn it on:
 
 1. Apply the database migrations (`npm run db:migrate` in `backend/`), after a backup.
-2. In Supabase: turn off public sign-ups, set the Site URL, and add `<site>/admin-5/` to the redirect URLs.
+2. In Supabase: turn off public sign-ups, set the Site URL, and add `<site>/admin/` to the redirect URLs.
 3. Create your own user under Authentication > Users, then run `npm run staff:add -- <email> "<name>"` in `backend/`.
 4. Set `SITE_URL` on the API and the two `NEXT_PUBLIC_` values on the website, then redeploy both.
 

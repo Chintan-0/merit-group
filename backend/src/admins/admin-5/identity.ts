@@ -18,7 +18,7 @@ export function createIdentity(): Identity | undefined {
     },
     async invite(email) {
       const { data, error } = await auth.admin.inviteUserByEmail(email,
-        site ? { redirectTo: site.replace(/\/+$/, '') + '/admin-5/' } : undefined);
+        site ? { redirectTo: site.replace(/\/+$/, '') + '/admin/' } : undefined);
       if (error || !data.user) throw new Error('Invite failed: ' + (error?.message ?? 'no user'));
       return data.user.id;
     },

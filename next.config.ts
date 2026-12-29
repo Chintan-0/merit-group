@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
     return backend ? [{ source: "/api/:path*", destination: `${backend}/api/:path*` }] : [];
   },
   trailingSlash: true,
+  // Merit Flow used to live at /admin-5/
+  async redirects() {
+    return [{ source: "/admin-5", destination: "/admin/", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },

@@ -29,7 +29,7 @@ const TILES: [string, string, keyof typeof ICONS][] = [
   ["/contact", "Contact", "contact"],
   ["/how-it-works", "How it works", "how"],
   ["/portal", "Portal", "portal"],
-  ["/admin", "Recruiter", "recruiter"],
+  ["/admin-demo", "Recruiter", "recruiter"],
 ];
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
