@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /** Side panel shared by the careers and recruiter pages. */
-export function Drawer({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+export function Drawer({ label, onClose, className, children }: { label: string; onClose: () => void; className?: string; children: React.ReactNode }) {
   const closeButton = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -35,7 +35,7 @@ export function Drawer({ label, onClose, children }: { label: string; onClose: (
   return (
     <div className="drawer">
       <div className="drawer__bg" onClick={onClose} />
-      <div ref={panel} className="drawer__panel" role="dialog" aria-modal="true" aria-label={label}>
+      <div ref={panel} className={className ? "drawer__panel " + className : "drawer__panel"} role="dialog" aria-modal="true" aria-label={label}>
         <button ref={closeButton} className="x" type="button" onClick={onClose} aria-label="Close">
           ×
         </button>

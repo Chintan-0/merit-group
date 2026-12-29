@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CONNECTED } from "@/lib/backend";
 import { actions, type Data, type Industry, type Job, JOB_INDUSTRIES, JOB_TYPES, LEVELS, useStore, WORK_MODES } from "@/lib/store";
 import { toast } from "@/lib/toast";
-import { Arrow } from "./Arrow";
+import { Applied, ApplyForm } from "./ApplyForm";
 import { Drawer } from "./Drawer";
 import { Select } from "./Select";
 import { useJobs } from "@/lib/useJobs";
@@ -21,7 +20,7 @@ const GROUPS: { key: Key; title: string; values: readonly string[]; label: (v: s
 
 type Filters = { q: string; loc: string; saved: boolean } & Record<Key, string[]>;
 const NONE: Filters = { q: "", loc: "", saved: false, industry: [], type: [], mode: [], level: [] };
-type Open = { id: string; mode: "details" | "apply" | "done"; applicant?: string } | null;
+type Open = { id: string; mode: "details" | "apply" | "done"; applicant?: string; email?: string } | null;
 
 const age = (d: number) => (d === 0 ? "Posted today" : d === 1 ? "Posted yesterday" : `Posted ${d} days ago`);
 
@@ -215,43 +214,15 @@ export function Careers() {
 
 function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>; setOpen: (o: Open) => void }) {
   const j = data.jobs.find((x) => x.id === open.id);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  // closing while an application is on its way would hide whether it arrived
+  const busy = useRef(false);
   if (!j) return null;
-
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const values = new FormData(e.currentTarget);
-    const name = String(values.get("name") ?? "").trim();
-    const email = String(values.get("email") ?? "").trim();
-    const file = values.get("resume") as File | null;
-    const message = !name ? "Enter your full name."
-      : !/^\S+@\S+\.\S+$/.test(email) ? "Enter a valid email address."
-      : !file?.name ? "Choose your resume file."
-      : !/\.(pdf|docx?)$/i.test(file.name) ? "The resume must be a PDF, DOC or DOCX file."
-      : file.size > 4 * 1024 * 1024 ? "The resume must be 4 MB or smaller."
-      : "";
-    setError(message);
-    if (message || !file || !j) return;
-    if (!CONNECTED) {
-      setOpen({ id: j.id, mode: "done", applicant: actions.apply(name, email, j.id, file.name).id });
-      return;
-    }
-    setBusy(true);
-    try {
-      const response = await fetch("/api/jobs/" + j.id + "/applications", { method: "POST", body: values });
-      const result = await response.json() as { reference?: string; error?: string };
-      if (!response.ok || !result.reference) throw new Error(result.error || "Unable to submit application.");
-      setOpen({ id: j.id, mode: "done", applicant: result.reference });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to submit application.");
-    } finally { setBusy(false); }
-  }
+  const close = () => { if (!busy.current) setOpen(null); };
 
   return (
-    <Drawer label="Job" onClose={() => setOpen(null)}>
+    <Drawer label={open.mode === "apply" ? "Apply for this position" : "Job"} className="ap" onClose={close}>
       {open.mode === "details" && (
-        <div>
+        <div className="ap__scroll">
           <span className="pill" style={{ "--s": JOB_INDUSTRIES[j.industry][1] } as React.CSSProperties}>{JOB_INDUSTRIES[j.industry][0]}</span>
           <h2 style={{ marginTop: 14 }}>{j.title}</h2>
           <dl className="facts">
@@ -272,30 +243,12 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
         </div>
       )}
       {open.mode === "apply" && (
-        <>
-          <h2>Apply: {j.title}</h2>
-          <p className="muted" style={{ marginBottom: 18 }}>{j.location} · {j.type}</p>
-          <form id="apply" noValidate onSubmit={submit}>
-            <button type="button" className="link" onClick={() => setOpen({ id: j.id, mode: "details" })}>← Back to job details</button>
-            <label>Full name<input name="name" autoComplete="name" required /></label>
-            <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
-            <label>Resume<span className="drop"><input name="resume" type="file" accept=".pdf,.doc,.docx" required /><small>PDF, DOC or DOCX, up to 4 MB</small></span></label>
-            {CONNECTED && <label><input name="consent" type="checkbox" value="true" required /> I consent to the processing of my application and resume for recruitment purposes.</label>}
-            {CONNECTED && <p className="note">See how your details are used in the <Link href="/privacy">Privacy Policy</Link>.</p>}
-            <p className="err" role="alert">{error}</p>
-            <button className="btn btn--block" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit application"}</button>
-            {!CONNECTED && <p className="note">Demo: your details stay in this browser. The file itself is not read or uploaded.</p>}
-          </form>
-        </>
+        <ApplyForm job={j} onBack={() => setOpen({ id: j.id, mode: "details" })} onBusy={(b) => { busy.current = b; }}
+          onDone={(applicant, email) => setOpen({ id: j.id, mode: "done", applicant, email })} />
       )}
       {open.mode === "done" && (
-        <div className="done">
-          <span>✓</span>
-          <h3>Application submitted</h3>
-          <p>Your application ID is <b>{open.applicant}</b>.</p>
-          {CONNECTED
-            ? <button className="btn" type="button" onClick={() => setOpen(null)}>Close <Arrow /></button>
-            : <Link className="btn" href="/portal">Track it in the portal <Arrow /></Link>}
+        <div className="ap__scroll">
+          <Applied job={j} reference={open.applicant!} email={open.email!} onClose={close} />
         </div>
       )}
     </Drawer>
