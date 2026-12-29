@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 /** Side panel shared by the careers and recruiter pages. */
 export function Drawer({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   const closeButton = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -15,6 +16,14 @@ export function Drawer({ label, onClose, children }: { label: string; onClose: (
     closeButton.current?.focus();
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !e.defaultPrevented) close.current();
+      if (e.key !== "Tab") return;
+      // Tab goes round inside the panel, not into the page behind it
+      const all = Array.from(panel.current!.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea")).filter((el) => !el.matches(":disabled") && el.offsetParent !== null && el.tabIndex >= 0);
+      const edge = e.shiftKey ? all[0] : all[all.length - 1];
+      if (document.activeElement === edge || !panel.current!.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? all[all.length - 1] : all[0])?.focus();
+      }
     };
     document.addEventListener("keydown", key);
     return () => {
@@ -26,7 +35,7 @@ export function Drawer({ label, onClose, children }: { label: string; onClose: (
   return (
     <div className="drawer">
       <div className="drawer__bg" onClick={onClose} />
-      <div className="drawer__panel" role="dialog" aria-modal="true" aria-label={label}>
+      <div ref={panel} className="drawer__panel" role="dialog" aria-modal="true" aria-label={label}>
         <button ref={closeButton} className="x" type="button" onClick={onClose} aria-label="Close">
           ×
         </button>

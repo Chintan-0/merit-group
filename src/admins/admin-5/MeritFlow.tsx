@@ -102,6 +102,18 @@ export function MeritFlow() {
     return () => { window.removeEventListener("hashchange", read); window.removeEventListener("click", shut, true); window.removeEventListener("keydown", shut); };
   }, []);
 
+  // the slide-out menu takes the focus while open, and hands it back to the button that opened it
+  useEffect(() => {
+    if (!drawer) return;
+    const burger = document.activeElement as HTMLElement | null;
+    const wide = window.matchMedia("(min-width:901px)");
+    const close = () => wide.matches && setDrawer(false);
+    wide.addEventListener("change", close);
+    // once it has slid in far enough to be focusable
+    const t = window.setTimeout(() => rootRef.current?.querySelector<HTMLElement>(".a5-side a[aria-current], .a5-side nav a")?.focus(), 60);
+    return () => { window.clearTimeout(t); wide.removeEventListener("change", close); if (burger?.isConnected) burger.focus(); };
+  }, [drawer]);
+
   // a popover sits above open dialogs, so the message is always visible
   useEffect(() => {
     const el = toastRef.current;
@@ -168,7 +180,7 @@ export function MeritFlow() {
     </aside>
     <button className="a5-scrim" aria-label="Close menu" onClick={() => setDrawer(false)} />
 
-    <div className="a5-work">
+    <div className="a5-work" inert={drawer}>
       {refreshing && !loading && <div className="a5-progress" aria-hidden />}
       <header className="a5-top">
         <button className="a5-icon a5-burger" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><MenuIcon size={19} aria-hidden /></button>

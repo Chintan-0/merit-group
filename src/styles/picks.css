@@ -283,3 +283,5 @@ html.sheet-on{overflow:hidden}
   .steps li b{align-self:end}
   .steps li:not(:last-child)::after{content:"";position:absolute;z-index:-1;left:25px;top:54px;bottom:0;width:4px;background:var(--blue);opacity:.35}
 }
+/* the figures box fits the narrowest phones */
+@media(max-width:420px){.ab__facts{left:0;right:0}.ab__facts div{flex:1;min-width:0;padding:0 10px}.ab__facts dd{white-space:normal}}

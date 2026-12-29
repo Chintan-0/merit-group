@@ -1,10 +1,11 @@
 "use client";
 
 // Merit Flow's shared pieces: the store every screen reads, and the small components they are built from.
-import { createContext, useContext, useEffect, useRef } from "react";
+import { createContext, type KeyboardEvent as KeyEvent, useContext, useEffect, useRef, useState } from "react";
 import { Ellipsis, Inbox, Search, X } from "lucide-react";
 import { type Application, type Db, type Stage, tone } from "./data";
 import type { Actions } from "./actions";
+import { place, useFollow } from "./position";
 
 export type Panel = { kind: "application" | "candidate" | "interview" | "inquiry" | "offer"; id: string };
 export type Modal = { kind: "candidate" } | { kind: "interview"; applicationId?: string; id?: string } | { kind: "member" } | { kind: "offer"; applicationId: string; id?: string };
@@ -64,10 +65,37 @@ export function SearchBox({ value, onChange, label }: { value: string; onChange:
 export type Action = { label: string; run: () => void; danger?: boolean };
 /** A small dropdown. `trigger` replaces the three dots. */
 export function Menu({ label, actions, trigger, children }: { label: string; actions?: Action[]; trigger?: React.ReactNode; children?: React.ReactNode }) {
-  return <details className="a5-menu" onClick={(e) => e.stopPropagation()}>
-    <summary className={trigger ? "a5-btn" : "a5-icon"} aria-label={label}>{trigger ?? <Ellipsis size={17} aria-hidden />}</summary>
-    <div className="a5-pop">
-      {actions?.map((a) => <button key={a.label} className={a.danger ? "is-danger" : ""} onClick={(e) => { e.currentTarget.closest("details")!.open = false; a.run(); }}>{a.label}</button>)}
+  const root = useRef<HTMLDetailsElement>(null);
+  const button = useRef<HTMLElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const shut = () => { root.current!.open = false; };
+  useFollow(open, button, pop, shut);
+
+  const keys = (e: KeyEvent) => {
+    if (!open) return;
+    if (e.key === "Escape") { e.preventDefault(); shut(); button.current!.focus(); return; }
+    // arrows walk the choices; a panel with fields keeps its own keys
+    if (!actions || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+    const all = Array.from(pop.current!.querySelectorAll<HTMLButtonElement>(":scope > button"));
+    if (!all.length) return;
+    e.preventDefault();
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
+    all[e.key === "ArrowDown" ? (at + 1) % all.length : at <= 0 ? all.length - 1 : at - 1].focus();
+  };
+
+  return <details ref={root} className="a5-menu" onClick={(e) => e.stopPropagation()} onKeyDown={keys}
+    onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) shut(); }}
+    onToggle={(e) => {
+      if (e.target !== root.current) return;
+      const now = root.current.open;
+      setOpen(now);
+      if (now) { if (!pop.current!.matches(":popover-open")) pop.current!.showPopover(); place(button.current!, pop.current!); }
+      else if (pop.current!.matches(":popover-open")) pop.current!.hidePopover();
+    }}>
+    <summary ref={button} className={trigger ? "a5-btn" : "a5-icon"} aria-label={label}>{trigger ?? <Ellipsis size={17} aria-hidden />}</summary>
+    <div ref={pop} className="a5-pop" popover="manual">
+      {actions?.map((a) => <button key={a.label} className={a.danger ? "is-danger" : ""} onClick={() => { shut(); button.current!.focus(); a.run(); }}>{a.label}</button>)}
       {children}
     </div>
   </details>;
@@ -92,12 +120,21 @@ export function Dialog({ title, onClose, drawer, children }: { title: string; on
 
 export type Column<T> = { label: string; cell: (row: T) => React.ReactNode; narrow?: boolean };
 /** Compact rows on a wide screen, stacked records on a phone. */
-export function Table<T extends { id: string }>({ columns, rows, onRow, empty }: { columns: Column<T>[]; rows: T[]; onRow?: (row: T) => void; empty: string }) {
-  if (!rows.length) return <Empty>{empty}</Empty>;
-  return <table className="a5-table">
+export function Table<T extends { id: string }>({ columns, rows: all, onRow, empty }: { columns: Column<T>[]; rows: T[]; onRow?: (row: T) => void; empty: string }) {
+  const [page, setPage] = useState(0);
+  if (!all.length) return <Empty>{empty}</Empty>;
+  const pages = Math.ceil(all.length / 25);
+  const at = Math.min(page, pages - 1);
+  const rows = all.slice(at * 25, at * 25 + 25);
+  return <><table className="a5-table">
     <thead><tr>{columns.map((c) => <th key={c.label} className={c.narrow ? "is-narrow" : ""}>{c.label}</th>)}</tr></thead>
-    <tbody>{rows.map((row) => <tr key={row.id} className={onRow ? "is-click" : ""} onClick={() => onRow?.(row)}>{columns.map((c) => <td key={c.label} data-label={c.label}>{c.cell(row)}</td>)}</tr>)}</tbody>
-  </table>;
+    <tbody>{rows.map((row) => <tr key={row.id} className={onRow ? "is-click" : ""} tabIndex={onRow ? 0 : undefined} onClick={() => onRow?.(row)} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) { e.preventDefault(); onRow?.(row); } }}>{columns.map((c) => <td key={c.label} data-label={c.label}>{c.cell(row)}</td>)}</tr>)}</tbody>
+  </table>
+  {pages > 1 && <nav className="a5-pager" aria-label="Pages">
+    <button className="a5-btn" disabled={at === 0} onClick={() => setPage(at - 1)}>Previous</button>
+    <span aria-live="polite">{at + 1} of {pages}</span>
+    <button className="a5-btn" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>Next</button>
+  </nav>}</>;
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {

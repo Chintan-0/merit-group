@@ -3,7 +3,8 @@
 // Merit Flow's own dropdown, date picker, file picker and form messages, in place of the browser's.
 // Each keeps the real field underneath (hidden), so forms, `required` and onChange work as before.
 import { type InputHTMLAttributes, type KeyboardEvent as KeyEvent, type RefObject, type SelectHTMLAttributes, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Upload, X } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Search, Upload, X } from "lucide-react";
+import { place, useFollow } from "./position";
 
 /** Sets a hidden field's value the way typing would, so React's onChange runs. */
 function put(el: HTMLSelectElement | HTMLInputElement, value: string) {
@@ -24,34 +25,14 @@ function useFormReset(ref: RefObject<HTMLInputElement | HTMLSelectElement | null
   }, []);
 }
 
-/** Puts a popover under its button, or above it when there is more room there. */
-function place(button: HTMLElement, pop: HTMLElement) {
-  const r = button.getBoundingClientRect();
-  pop.style.minWidth = r.width + "px";
-  pop.style.maxHeight = "";
-  const below = window.innerHeight - r.bottom - 12;
-  const up = below < Math.min(pop.scrollHeight, 380) && r.top > below;
-  pop.style.maxHeight = Math.min(pop.classList.contains("a5-cal") ? 420 : 380, up ? r.top - 12 : below) + "px";
-  pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + "px";
-  pop.style.top = (up ? r.top - pop.offsetHeight - 4 : r.bottom + 4) + "px";
-}
-
-/** Closes an open popover when the page behind it moves. */
-function useCloseOnScroll(pop: RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const close = (e: Event) => { const el = pop.current; if (el?.matches(":popover-open") && !(e.target instanceof Node && el.contains(e.target))) el.hidePopover(); };
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => { window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
-  }, []);
-}
-
 export function Select({ children, className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   const native = useRef<HTMLSelectElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
   // what the hidden field holds: [chosen index, label, options]
   const [snap, setSnap] = useState<string>('[-1,"",[]]');
   const read = () => {
@@ -60,9 +41,11 @@ export function Select({ children, className, ...props }: SelectHTMLAttributes<H
   };
   useLayoutEffect(read);
   useFormReset(native, read);
-  useCloseOnScroll(list);
+  useFollow(open, button, list, () => list.current?.hidePopover());
   const [index, name, options] = JSON.parse(snap) as [number, string, [string, string, boolean][]];
   const chosen = options[index]?.[1] ?? "";
+  const searchable = options.length > 10;
+  const wanted = query.trim().toLowerCase();
 
   const items = () => Array.from(list.current!.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
   const pick = (value: string) => {
@@ -73,6 +56,9 @@ export function Select({ children, className, ...props }: SelectHTMLAttributes<H
     window.setTimeout(read);
   };
   const keys = (e: KeyEvent) => {
+    // typing in the search box is typing, apart from the keys that move or leave
+    if (e.target === search.current && !["ArrowDown", "Escape", "Tab", "Enter"].includes(e.key)) return;
+    if (e.target === search.current && e.key === "Enter") { e.preventDefault(); items()[0]?.click(); return; }
     const all = items();
     const at = all.indexOf(document.activeElement as HTMLButtonElement);
     let next = -1;
@@ -102,11 +88,15 @@ export function Select({ children, className, ...props }: SelectHTMLAttributes<H
       onToggle={(e) => {
         const now = e.newState === "open";
         setOpen(now);
-        if (!now) return;
+        if (!now) { setQuery(""); return; }
         place(button.current!, list.current!);
+        // on a touch screen the search box waits, so the keyboard does not cover the list
+        if (search.current && window.matchMedia("(pointer: fine)").matches) return search.current.focus();
         (list.current!.querySelector<HTMLButtonElement>('[aria-selected="true"]:not(:disabled)') ?? items()[0])?.focus();
       }}>
-      {options.map(([value, text, off], i) => <button key={value + i} type="button" role="option" aria-selected={i === index} disabled={off} onClick={() => pick(value)}>
+      {searchable && <span className="a5-list-search"><Search size={14} aria-hidden /><input ref={search} type="search" value={query} onChange={(e) => { e.stopPropagation(); setQuery(e.target.value); }} onClick={(e) => e.stopPropagation()} placeholder="Type to search" aria-label={"Search " + name} /></span>}
+      {wanted && !options.some(([, text]) => text.toLowerCase().includes(wanted)) && <p>No matches.</p>}
+      {options.map(([value, text, off], i) => wanted && !text.toLowerCase().includes(wanted) ? null : <button key={value + i} type="button" role="option" aria-selected={i === index} disabled={off} onClick={() => pick(value)}>
         <span>{text}</span>{i === index && <Check size={14} aria-hidden />}
       </button>)}
     </div>
@@ -135,7 +125,7 @@ export function DateInput({ type, ...props }: InputHTMLAttributes<HTMLInputEleme
   const read = () => { const el = native.current; if (el) { setValue(el.value); setName(props["aria-label"] || labelOf(el)); } };
   useLayoutEffect(read);
   useFormReset(native, read);
-  useCloseOnScroll(pop);
+  useFollow(open, button, pop, () => pop.current?.hidePopover());
   useEffect(() => { if (open) pop.current!.querySelector<HTMLButtonElement>(`[data-day="${focus}"]`)?.focus(); }, [open, focus]);
 
   const today = new Date().toLocaleDateString("en-CA");

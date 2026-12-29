@@ -362,3 +362,20 @@ html:has(.a5-signin){background:#f5f7fb}
 .a5 :is(.a5-list,.a5-pop)::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:99px;background:#8d9bbb80 padding-box}
 .a5 :is(.a5-list,.a5-pop)::-webkit-scrollbar-thumb:hover{background:#8d9bbbcc padding-box}
 @supports not selector(::-webkit-scrollbar){.a5 :is(.a5-list,.a5-pop){scrollbar-width:thin;scrollbar-color:#8d9bbb80 transparent}}
+
+/* menus open in the top layer and are placed by position.ts */
+.a5 .a5-menu>.a5-pop{position:fixed;inset:auto;margin:0;overflow-y:auto;overscroll-behavior:contain;color:var(--ink)}
+.a5 .a5-menu>.a5-pop:not(:popover-open){display:none}
+.a5 .a5-global .a5-pop{max-height:min(320px,calc(100dvh - 130px));overscroll-behavior:contain}
+.a5 .a5-list{overscroll-behavior:contain}
+.a5-list-search{position:sticky;top:-5px;z-index:1;display:flex;align-items:center;gap:7px;margin:-5px -5px 4px;padding:8px 10px;background:var(--navy);border-bottom:1px solid var(--line);color:var(--mute)}
+.a5 .a5-list-search input{min-height:30px;background:var(--soft);border-color:transparent;color:var(--ink)}
+.a5-list-search input::placeholder{color:var(--mute)}
+.a5-list>p{margin:0;padding:8px 10px;color:var(--mute);font-size:.8rem}
+.a5-pager{display:flex;align-items:center;justify-content:flex-end;gap:10px;color:var(--mute);font-size:.8rem}
+/* the buttons of a tall dialog stay in reach */
+.a5 .a5-dialog:not(.a5-drawer) .a5-form>.a5-row--end{position:sticky;bottom:0;z-index:1;margin:8px -18px -16px;padding:10px 18px 14px;background:#fff;border-top:1px solid var(--line)}
+.a5-table tr.is-click:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+@media(pointer:coarse){.a5-pop>button,.a5-list>[role="option"]{min-height:44px}}
+/* a long name or email wraps inside a stacked record */
+@media(max-width:700px){.a5 .a5-table td>*{min-width:0;max-width:100%}.a5-who>span{min-width:0;overflow-wrap:anywhere}}
