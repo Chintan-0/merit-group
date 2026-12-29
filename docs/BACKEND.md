@@ -12,7 +12,7 @@ Today everything runs in the browser. This is what needs a server.
 | Profile form | `src/components/Profile.tsx`, questions in `src/lib/profile-fields.ts` | checks fields, keeps nothing | save candidate profile or employer requirement; store the resume |
 | Account area | `src/components/Account.tsx` | sample person; settings do nothing | the signed in user, saved jobs, notifications, alert settings, password change, account deletion |
 | Candidate portal | `src/components/Portal.tsx` | any sample person can be picked | show only the signed in candidate |
-| Recruiter workspace | `src/components/Admin.tsx` | open to everyone | recruiters only |
+| Recruiter workspace | `src/admins/admin-5/` (`/admin/`) | staff sign-in | recruiters only |
 | Job lists | `IndustryJobs.tsx`, `Careers.tsx` | sample roles | roles from the database |
 
 The new password screen (`/reset-password/`) is built; the server has to check the emailed link's token before saving.

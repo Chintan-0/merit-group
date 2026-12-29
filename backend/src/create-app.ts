@@ -5,7 +5,6 @@ import { checkResume, upload } from './resume.js';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { adminOne } from './admins/admin-1.js';
 import { adminFive } from './admins/admin-5/index.js';
 import { type Account, type CandidateIdentity, candidateFor, profile, signedIn } from './candidates.js';
 import type { Identity } from './admins/admin-5/identity.js';
@@ -46,9 +45,9 @@ function databaseProblem(error: unknown): string {
   return 'unknown database error';
 }
 
-type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number; adminOneOpen?: boolean; identity?: Identity; candidates?: CandidateIdentity; mailer?: Mailer };
+type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number; identity?: Identity; candidates?: CandidateIdentity; mailer?: Mailer };
 
-export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = false, identity, candidates, mailer }: Options) {
+export function createApp({ prisma, storage, trustProxy = 0, identity, candidates, mailer }: Options) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
@@ -176,8 +175,6 @@ export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = fals
     res.status(201).json({ reference: inquiry.id });
   });
   // each admin has its own routes; removing one means deleting its file and this line
-  // Admin 1 has no sign-in and lists draft jobs, so it stays off unless switched on.
-  if (adminOneOpen) app.use('/api/admin-1', adminOne(prisma));
   if (identity) app.use('/api/admin-5', adminFive(prisma, identity, storage, mailer));
   app.use((_req, res) => { res.status(404).json({ error: 'Not found' }); });
   const errors: ErrorRequestHandler = (error, _req, res, _next) => {

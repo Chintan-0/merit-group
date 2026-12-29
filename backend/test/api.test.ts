@@ -4,8 +4,8 @@ import type { PrismaClient } from '@prisma/client';
 import { createApp } from '../src/create-app.js';
 import type { ResumeStorage } from '../src/storage.js';
 
-async function withApp(prisma: unknown, storage: ResumeStorage, fn: (base: string) => Promise<void>, adminOneOpen = false) {
-  const server = createApp({ prisma: prisma as PrismaClient, storage, adminOneOpen }).listen(0, '127.0.0.1');
+async function withApp(prisma: unknown, storage: ResumeStorage, fn: (base: string) => Promise<void>) {
+  const server = createApp({ prisma: prisma as PrismaClient, storage }).listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('No address');
@@ -63,19 +63,13 @@ test('inquiry is persisted through Prisma', async () => {
   });
 });
 
-test('only the Admin 1 list includes draft and closed jobs', async () => {
+test('the public job list shows open jobs only', async () => {
   const filters: unknown[] = [];
   const prisma = { job: { count: async () => 0, findMany: async ({ where }: { where?: unknown }) => { filters.push(where); return []; } } };
   await withApp(prisma, storage, async base => {
     assert.equal((await fetch(base + '/api/jobs')).status, 200);
     assert.equal((await fetch(base + '/api/jobs?status=all')).status, 400);
-    assert.equal((await fetch(base + '/api/admin-1/jobs/')).status, 200);
-    assert.deepEqual(filters, [{ status: 'open' }, undefined]);
-  }, true);
-});
-test('the Admin 1 list is off by default', async () => {
-  await withApp({}, storage, async base => {
-    assert.equal((await fetch(base + '/api/admin-1/jobs/')).status, 404);
+    assert.deepEqual(filters, [{ status: 'open' }]);
   });
 });
 test('a renamed file is not accepted as a resume', async () => {

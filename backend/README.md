@@ -27,7 +27,7 @@ Submissions are limited to 10 per address every 15 minutes. Requests arrive thro
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Check database connectivity |
-| GET | `/api/jobs` | List open jobs (`/api/admin-1/jobs` also lists draft and closed jobs, for Admin 1; it has no sign-in) |
+| GET | `/api/jobs` | List open jobs |
 | GET | `/api/jobs/:id` | Get an open job |
 | POST | `/api/jobs/:id/applications` | Submit application and resume |
 | POST | `/api/resumes` | Submit a general resume |

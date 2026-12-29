@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { AdminSwitcher } from "@/components/AdminSwitcher";
 import { loaderScript } from "@/lib/loader-script";
 import { asset } from "@/lib/site";
 import "./globals.css";
@@ -20,7 +19,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <script dangerouslySetInnerHTML={{ __html: loaderScript }} />
         {children}
-        <AdminSwitcher />
       </body>
     </html>
   );

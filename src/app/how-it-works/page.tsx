@@ -88,8 +88,8 @@ export default function Page() {
 <path d={"M2 8h11M9 4l4 4-4 4"} fill={"none"} stroke={"currentColor"} strokeWidth={"1.8"} strokeLinecap={"round"} strokeLinejoin={"round"} />
 </svg>
 </Link>
-<Link className={"btn btn--ghost"} href="/admin-demo">
-{"See the recruiter workspace"}
+<Link className={"btn btn--ghost"} href="/admin">
+{"Staff sign in"}
 </Link>
 </div>
 {" "}
