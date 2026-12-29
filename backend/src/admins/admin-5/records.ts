@@ -214,7 +214,7 @@ export function records(prisma: PrismaClient, storage: ResumeStorage) {
   router.get('/resumes/:id/link', manage, async (req, res) => {
     const resume = await found(prisma.resume.findUnique({ where: { id: uuid(req.params.id) } }), 'Resume');
     if (!storage.link) throw new Error('Resume storage is not configured');
-    const url = await storage.link(resume.objectPath);
+    const url = await storage.link(resume.objectPath, resume.originalName);
     await prisma.$transaction(tx => log(tx, staffOf(res).id, 'resume.opened', 'resume', resume.id));
     res.json({ url });
   });

@@ -34,7 +34,7 @@ test('Admin 5 records', { skip: !url }, async t => {
   const files: string[] = [];
   const app = createApp({ prisma,
     identity: { verify: async token => ({ id: token }), invite: async () => randomUUID(), setBanned: async () => {} },
-    storage: { upload: async (_file, p) => { files.push(p); }, remove: async () => {}, link: async p => 'https://files.test/' + p } });
+    storage: { upload: async (_file, p) => { files.push(p); }, remove: async () => {}, link: async (p, name) => `https://files.test/${p}?download=${name}` } });
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>(resolve => server.once('listening', () => resolve()));
   const address = server.address();
@@ -105,7 +105,7 @@ test('Admin 5 records', { skip: !url }, async t => {
       assert.equal((await call(`candidates/${candidateId}/applications`, 'POST', { jobId })).status, 201);
       assert.equal((await call(`candidates/${candidateId}/applications`, 'POST', { jobId })).status, 409);
       const link = await call(`resumes/${(await json(uploaded)).id}/link`);
-      assert.match((await json<{ url: string }>(link)).url, /^https:\/\/files\.test\//);
+      assert.match((await json<{ url: string }>(link)).url, /^https:\/\/files\.test\/.+\?download=cv\.pdf$/);
       assert.equal((await call(`candidates/${candidateId}/notes`, 'POST', { text: 'Called' })).status, 201);
     });
     await t.test('inquiries can be followed up', async () => {

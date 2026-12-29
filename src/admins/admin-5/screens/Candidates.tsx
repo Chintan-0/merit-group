@@ -40,6 +40,7 @@ export function Profile({ id }: { id: string }) {
   const { db, live, act, change, open, show, confirm, go } = useStore();
   const [tab, setTab] = useState("overview");
   const [edit, setEdit] = useState<"" | "details" | "note">("");
+  const [uploading, setUploading] = useState(false);
   const person = db.candidates.find((c) => c.id === id);
   if (!person) return <Empty>That candidate is no longer here. <a href="#candidates">Back to candidates</a></Empty>;
   const apps = db.applications.filter((a) => a.candidateId === id);
@@ -77,10 +78,10 @@ export function Profile({ id }: { id: string }) {
       {tab === "applications" && (apps.length ? apps.map((a) => <button className="a5-line" key={a.id} onClick={() => open({ kind: "application", id: a.id })}><span>{lookup(db, a.id).job.title}<small>{appRef(a.id)} · applied {date(a.applied)}</small></span><Badge>{statusOf(a)}</Badge></button>) : <Empty>No applications yet.</Empty>)}
       {tab === "documents" && <>
         {(!live || person.resumeId) ? <button className="a5-line" onClick={() => act.openResume(person.resumeId ?? "")}><span><FileText size={15} aria-hidden /> {person.resume}<small>Private file. Each download is recorded.</small></span></button> : <Empty>No resume yet.</Empty>}
-        <form className="a5-form" onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget; const file = new FormData(form).get("resume") as File; if (file?.size && await act.addResume(id, file)) form.reset(); }}>
+        <form className="a5-form" onSubmit={async (e) => { e.preventDefault(); const form = e.currentTarget; const file = new FormData(form).get("resume") as File; if (!file?.size || uploading) return; setUploading(true); if (await act.addResume(id, file)) form.reset(); setUploading(false); }}>
           <label>Add a resume (PDF, DOC or DOCX, up to 4 MB)<input name="resume" type="file" accept=".pdf,.doc,.docx" required /></label>
           <label className="a5-check"><input type="checkbox" required />The candidate has agreed to Merit Group storing it</label>
-          <div><button className="a5-btn">Upload</button></div>
+          <div><button className="a5-btn" disabled={uploading}>{uploading ? "Uploading…" : "Upload"}</button></div>
         </form>
       </>}
       {tab === "interviews" && (interviews.length ? interviews.map((i) => <button className="a5-line" key={i.id} onClick={() => open({ kind: "interview", id: i.id })}><span>{i.round}<small>{when(i.when)} · {i.interviewer}</small></span><Badge>{i.status}</Badge></button>) : <Empty>No interviews yet.</Empty>)}

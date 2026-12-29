@@ -4,7 +4,7 @@ export interface ResumeStorage {
   upload(file: Express.Multer.File, objectPath: string): Promise<void>;
   remove(objectPath: string): Promise<void>;
   /** A link that stops working after a minute. */
-  link?(objectPath: string): Promise<string>;
+  link?(objectPath: string, fileName: string): Promise<string>;
 }
 
 export function createResumeStorage(): ResumeStorage {
@@ -20,9 +20,9 @@ export function createResumeStorage(): ResumeStorage {
       });
       if (error) throw new Error('Resume upload failed', { cause: error });
     },
-    async link(objectPath) {
+    async link(objectPath, fileName) {
       if (!client || !bucket) throw new Error('Resume storage is not configured');
-      const { data, error } = await client.storage.from(bucket).createSignedUrl(objectPath, 60, { download: true });
+      const { data, error } = await client.storage.from(bucket).createSignedUrl(objectPath, 60, { download: fileName });
       if (error) throw new Error('Could not open the resume', { cause: error });
       return data.signedUrl;
     },
