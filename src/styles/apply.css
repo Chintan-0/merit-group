@@ -66,3 +66,19 @@
   .ap__body,.ap__scroll{overflow:visible}
   .ap>.x{position:fixed;background:#fff;border-radius:10px}
 }
+/* candidate sign-in, in the panel and on the account pages */
+.cand{display:grid;gap:14px}
+.cand h3{margin:0}
+.cand p{margin:0}
+.cand input[aria-invalid=true]{border-color:#c0262d}
+.cand__box{position:relative}
+.cand__box button{position:absolute;right:6px;top:calc(50% + 3px);translate:0 -50%;min-height:38px;padding:0 10px;border:0;background:none;color:var(--blue);font:700 .82rem var(--head);cursor:pointer}
+.cand__box input[type=password],.cand__box input[name=password],.cand__box input[name=new],.cand__box input[name=again]{padding-right:64px}
+.cand__forgot{justify-self:end}
+.cand__hint,.cand__swap{font-size:.86rem;color:var(--mute);text-align:center}
+.cand__note{padding:10px 12px;border-radius:10px;background:#e8f5ee;color:#10673f;font-size:.9rem}
+.cand__page{max-width:460px}
+.cand__page h1{font-size:2rem;margin-bottom:8px}
+.cand__page>.muted{margin-bottom:20px}
+.ap__who{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0 0 16px;padding:10px 14px;border-radius:10px;background:var(--paper);font-size:.88rem;overflow-wrap:anywhere}
+.ap__field input[readonly]{background:var(--paper);color:var(--mute)}

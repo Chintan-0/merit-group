@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CONNECTED } from "@/lib/backend";
+import { type Candidate, signOut, token } from "@/lib/candidate";
 import { actions, type Job } from "@/lib/store";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -31,10 +32,11 @@ function problems(v: Values): Record<Field, string> {
 }
 
 /** Sends the form and reports how much of it has left this device. */
-function send(url: string, body: FormData, progress: (percent: number) => void) {
+function send(url: string, body: FormData, progress: (percent: number) => void, bearer?: string) {
   return new Promise<{ status: number; reference?: string; error?: string }>((resolve) => {
     const request = new XMLHttpRequest();
     request.open("POST", url);
+    if (bearer) request.setRequestHeader("Authorization", "Bearer " + bearer);
     request.timeout = 90_000;
     request.upload.onprogress = (e) => e.lengthComputable && progress(Math.round((e.loaded / e.total) * 100));
     request.onload = () => {
@@ -55,8 +57,12 @@ function useFocusLater(target: React.RefObject<HTMLElement | null>) {
   }, [target]);
 }
 
-export function ApplyForm({ job, onBack, onBusy, onDone }: { job: Job; onBack: () => void; onBusy: (busy: boolean) => void; onDone: (reference: string, email: string) => void }) {
-  const [v, setValues] = useState<Values>(() => drafts.get(job.id) ?? EMPTY);
+/** `account` is the signed-in candidate, when applying needs one. */
+export function ApplyForm({ job, account, onBack, onBusy, onDone }: { job: Job; account?: Candidate; onBack: () => void; onBusy: (busy: boolean) => void; onDone: (reference: string, email: string) => void }) {
+  // a draft belongs to whoever typed it
+  const key = job.id + (account ? " " + account.email : "");
+  const [v, setValues] = useState<Values>(() => drafts.get(key) ?? { ...EMPTY, name: account?.name ?? "", email: account?.email ?? "" });
+  const [applied, setApplied] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [failed, setFailed] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
@@ -68,9 +74,22 @@ export function ApplyForm({ job, onBack, onBusy, onDone }: { job: Job; onBack: (
 
   useFocusLater(heading);
 
+  // what is already on file fills the empty fields
+  const email = account?.email;
+  useEffect(() => {
+    if (!email) return;
+    let active = true;
+    token().then((t) => fetch("/api/me/", { headers: { Authorization: "Bearer " + t } })).then((r) => (r.ok ? r.json() : null)).then((me) => {
+      if (!active || !me) return;
+      setApplied(me.applied.includes(job.id));
+      setValues((now) => ({ ...now, name: now.name || me.name, phone: now.phone || me.phone, location: now.location || me.location }));
+    }).catch(() => { /* the form still works, just not filled in */ });
+    return () => { active = false; };
+  }, [email, job.id]);
+
   const set = (patch: Partial<Values>) => {
     const next = { ...v, ...patch };
-    drafts.set(job.id, next);
+    drafts.set(key, next);
     setValues(next);
     setFailed("");
   };
@@ -96,9 +115,9 @@ export function ApplyForm({ job, onBack, onBusy, onDone }: { job: Job; onBack: (
     setErrors(found);
     const first = (Object.keys(found) as Field[]).find((k) => found[k]);
     if (first) return document.getElementById("ap-" + first)?.focus();
-    const file = v.file!, email = v.email.trim();
+    const file = v.file!, email = account?.email ?? v.email.trim();
     if (!CONNECTED) {
-      drafts.delete(job.id);
+      drafts.delete(key);
       return onDone(actions.apply(v.name.trim(), email, job.id, file.name).id, email);
     }
     const body = new FormData();
@@ -112,14 +131,16 @@ export function ApplyForm({ job, onBack, onBusy, onDone }: { job: Job; onBack: (
     onBusy(true);
     setFailed("");
     setProgress(0);
-    const answer = await send(`/api/jobs/${job.id}/applications/`, body, setProgress);
+    const bearer = account ? await token().catch(() => undefined) : undefined;
+    const answer = await send(`/api/jobs/${job.id}/applications/`, body, setProgress, bearer);
     sending.current = false;
     onBusy(false);
     setProgress(null);
     if (answer.status === 201 && answer.reference) {
-      drafts.delete(job.id);
+      drafts.delete(key);
       return onDone(answer.reference, email);
     }
+    if (answer.status === 401 && account) return void signOut();
     if (answer.status === 400 && /resume|upload/i.test(answer.error ?? "")) return setErrors({ resume: answer.error });
     setFailed(answer.status === 0 ? "We couldn't reach the server. Check your connection and try again. Your details are still here."
       : answer.status === 409 ? "You have already applied for this job with this email address."
@@ -141,6 +162,8 @@ export function ApplyForm({ job, onBack, onBusy, onDone }: { job: Job; onBack: (
       </header>
       <form className="ap__form" noValidate onSubmit={submit} onDragOver={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}>
         <div className="ap__body">
+          {account && <p className="ap__who">Signed in as <b>{account.email}</b><button type="button" className="ap__back" disabled={busy} onClick={() => { drafts.clear(); void signOut(); }}>Sign out</button></p>}
+          {applied && <p className="ap__failed" role="status">You have already applied for this job.</p>}
           <fieldset disabled={busy}>
             <legend>1. Personal information</legend>
             <div className="ap__grid">
@@ -151,7 +174,7 @@ export function ApplyForm({ job, onBack, onBusy, onDone }: { job: Job; onBack: (
               </div>
               <div className="ap__field">
                 <label htmlFor="ap-email">Email address <i aria-hidden="true">*</i></label>
-                <input {...described("email")} type="email" autoComplete="email" required maxLength={254} value={v.email} onChange={(e) => change("email", { email: e.target.value })} onBlur={() => leave("email")} />
+                <input {...described("email")} type="email" autoComplete="email" required readOnly={!!account} maxLength={254} value={v.email} onChange={(e) => change("email", { email: e.target.value })} onBlur={() => leave("email")} />
                 {message("email")}
               </div>
               <div className="ap__field">
@@ -210,7 +233,7 @@ export function ApplyForm({ job, onBack, onBusy, onDone }: { job: Job; onBack: (
               <span>{progress! < 100 ? `Sending your resume… ${progress}%` : "Saving your application…"}</span>
             </div>
           )}
-          <button className="btn btn--block" type="submit" disabled={busy || missing.length > 0} aria-describedby={missing.length ? "ap-missing" : undefined}>
+          <button className="btn btn--block" type="submit" disabled={busy || applied || missing.length > 0} aria-describedby={missing.length ? "ap-missing" : undefined}>
             {busy ? "Submitting…" : "Submit application"}
           </button>
           {!busy && missing.length > 0 && <p className="ap__missing" id="ap-missing">Still needed: {missing.join(", ")}.</p>}

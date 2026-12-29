@@ -7,6 +7,7 @@ import path from 'node:path';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { adminOne } from './admins/admin-1.js';
 import { adminFive } from './admins/admin-5/index.js';
+import { type Account, type CandidateIdentity, candidateFor, profile, signedIn } from './candidates.js';
 import type { Identity } from './admins/admin-5/identity.js';
 import { RequestError } from './http.js';
 import { jobView } from './job-view.js';
@@ -44,9 +45,9 @@ function databaseProblem(error: unknown): string {
   return 'unknown database error';
 }
 
-type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number; adminOneOpen?: boolean; identity?: Identity };
+type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number; adminOneOpen?: boolean; identity?: Identity; candidates?: CandidateIdentity };
 
-export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = false, identity }: Options) {
+export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = false, identity, candidates }: Options) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
@@ -100,11 +101,11 @@ export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = fals
     res.json(jobView(job));
   });
 
-  async function submit(body: Record<string, unknown>, file: Express.Multer.File | undefined, jobId?: string) {
+  async function submit(body: Record<string, unknown>, file: Express.Multer.File | undefined, jobId?: string, account?: Account) {
     const { ext } = checkResume(file, body.consent);
     if (!file) throw new RequestError(400, 'Resume is required');
     const candidate = {
-      name: required(body.name, 'name', 120), email: email(body.email),
+      name: required(body.name, 'name', 120), email: account?.email ?? email(body.email),
       phone: field(body.phone, 'phone', 40, false), location: field(body.location, 'location', 120, false),
       targetRole: field(body.targetRole, 'target role', 120, false),
       skills: (field(body.skills, 'skills', 1000, false) || '').split(',').map(s => s.trim()).filter(Boolean),
@@ -119,7 +120,9 @@ export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = fals
         const job = jobId ? await tx.job.findFirst({ where: { id: jobId, status: 'open' } }) : null;
         if (jobId && !job)
           throw new RequestError(404, 'Job not found');
-        const person = await tx.candidate.upsert({ where: { email: candidate.email }, create: candidate, update: {} });
+        const { email: address, ...details } = candidate;
+        const person = account ? await candidateFor(tx, account, details)
+          : await tx.candidate.upsert({ where: { email: address }, create: candidate, update: {} });
         if (jobId && await tx.application.findUnique({ where: { candidateId_jobId: { candidateId: person.id, jobId } } }))
           throw new RequestError(409, 'An application already exists for this job');
         await storage.upload(file, objectPath);
@@ -140,8 +143,15 @@ export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = fals
       throw error;
     }
   }
-  app.post('/api/jobs/:id/applications', submissions, upload.single('resume'), async (req, res) => {
-    const reference = await submit(req.body, req.file, uuid(req.params.id));
+  if (candidates) app.get('/api/me', limiter(120), async (req, res) => {
+    res.set('Cache-Control', 'no-store').json(await profile(prisma, await signedIn(candidates, req)));
+  });
+  // the sign-in is checked before any file is read
+  app.post('/api/jobs/:id/applications', submissions, async (req, res, next) => {
+    if (candidates) res.locals.account = await signedIn(candidates, req);
+    next();
+  }, upload.single('resume'), async (req, res) => {
+    const reference = await submit(req.body, req.file, uuid(req.params.id), res.locals.account);
     res.status(201).json({ reference });
   });
   app.post('/api/resumes', submissions, upload.single('resume'), async (req, res) => {

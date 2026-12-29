@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CONNECTED } from "@/lib/backend";
+import { CANDIDATE_ACCOUNTS, CONNECTED } from "@/lib/backend";
+import { useCandidate } from "@/lib/candidate";
 import { actions, type Data, type Industry, type Job, JOB_INDUSTRIES, JOB_TYPES, LEVELS, useStore, WORK_MODES } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { Applied, ApplyForm } from "./ApplyForm";
+import { CandidateAuth } from "./CandidateAuth";
 import { Drawer } from "./Drawer";
 import { Select } from "./Select";
 import { useJobs } from "@/lib/useJobs";
@@ -41,6 +43,15 @@ export function Careers() {
   const [panel, setPanel] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const count = useRef<HTMLParagraphElement>(null);
+  // made here, not in the panel, so a confirmation link is read as soon as the page opens
+  const candidate = useCandidate();
+
+  // a confirmation link comes back to the job that was being applied for
+  useEffect(() => {
+    const apply = new URLSearchParams(window.location.search).get("apply");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (CANDIDATE_ACCOUNTS && apply) setOpen({ id: apply, mode: "apply" });
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -207,12 +218,12 @@ export function Careers() {
           </div>
         </div>
       </section>
-      {data && remote.jobs && open && <JobPanel data={{ ...data, jobs }} open={open} setOpen={setOpen} />}
+      {data && remote.jobs && open && <JobPanel data={{ ...data, jobs }} candidate={candidate} open={open} setOpen={setOpen} />}
     </>
   );
 }
 
-function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>; setOpen: (o: Open) => void }) {
+function JobPanel({ data, candidate, open, setOpen }: { data: Data; candidate: ReturnType<typeof useCandidate>; open: NonNullable<Open>; setOpen: (o: Open) => void }) {
   const j = data.jobs.find((x) => x.id === open.id);
   // closing while an application is on its way would hide whether it arrived
   const busy = useRef(false);
@@ -242,8 +253,21 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
           {!CONNECTED && <p className="note">Sample vacancy, shown to demonstrate the application flow.</p>}
         </div>
       )}
-      {open.mode === "apply" && (
-        <ApplyForm job={j} onBack={() => setOpen({ id: j.id, mode: "details" })} onBusy={(b) => { busy.current = b; }}
+      {open.mode === "apply" && CANDIDATE_ACCOUNTS && !candidate && (
+        <>
+          <header className="ap__head">
+            <button type="button" className="ap__back" onClick={() => setOpen({ id: j.id, mode: "details" })}>← Back to job details</button>
+            <h2>Sign in to apply</h2>
+            <p><b>{j.title}</b> · {j.location} · {j.type} · {j.mode}</p>
+          </header>
+          <div className="ap__scroll">
+            {candidate === undefined ? <p className="muted" role="status">Checking your sign-in…</p>
+              : <CandidateAuth mode="signin" back={"/careers/?apply=" + j.id} />}
+          </div>
+        </>
+      )}
+      {open.mode === "apply" && (!CANDIDATE_ACCOUNTS || candidate) && (
+        <ApplyForm key={candidate?.email} job={j} account={candidate ?? undefined} onBack={() => setOpen({ id: j.id, mode: "details" })} onBusy={(b) => { busy.current = b; }}
           onDone={(applicant, email) => setOpen({ id: j.id, mode: "done", applicant, email })} />
       )}
       {open.mode === "done" && (

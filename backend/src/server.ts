@@ -5,13 +5,15 @@ import { PrismaClient } from '@prisma/client';
 import { createApp } from './create-app.js';
 import { createIdentity } from './admins/admin-5/identity.js';
 import { createResumeStorage } from './storage.js';
+import { createCandidateIdentity } from './candidates.js';
 
 const prisma = new PrismaClient();
 const port = Number(process.env.PORT || 4000);
 // Only this machine can connect unless the host is opened (HOST, or NODE_ENV=production).
 const host = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
 const app = createApp({ prisma, storage: createResumeStorage(),
-  trustProxy: Number(process.env.TRUST_PROXY || 0), adminOneOpen: process.env.ADMIN1_OPEN === '1', identity: createIdentity() });
+  trustProxy: Number(process.env.TRUST_PROXY || 0), adminOneOpen: process.env.ADMIN1_OPEN === '1', identity: createIdentity(),
+  candidates: process.env.CANDIDATE_SIGNIN === 'required' ? createCandidateIdentity() : undefined });
 const server = app.listen(port, host, () => {
   console.log('Merit Group API listening on ' + host + ':' + port);
 });

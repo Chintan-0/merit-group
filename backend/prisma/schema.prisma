@@ -45,7 +45,17 @@ model Candidate {
   resumes           Resume[]
   applications      Application[]
   notes             Note[]
+  account           CandidateAccount?
   @@map("candidates")
+  @@schema("public")
+}
+
+model CandidateAccount {
+  authUserId  String    @id @map("auth_user_id") @db.Uuid
+  candidateId String    @unique @map("candidate_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@map("candidate_accounts")
   @@schema("public")
 }
 
