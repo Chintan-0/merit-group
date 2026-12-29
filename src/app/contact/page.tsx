@@ -1,3 +1,4 @@
+import { CONNECTED } from "@/lib/backend";
 import Link from "next/link";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { PageShell } from "@/components/PageShell";
@@ -17,7 +18,8 @@ export default function Page() {
 {"Let’s Create Opportunities Together."}
 </h1>
 <p className={"lead"}>
-{"Whether you are hiring, exploring career opportunities or establishing a recruitment partnership, Merit Group Inc. welcomes the opportunity to connect. This form is a demo: nothing is sent."}
+{"Whether you are hiring, exploring career opportunities or establishing a recruitment partnership, Merit Group Inc. welcomes the opportunity to connect."}
+{CONNECTED ? null : " This form is a demo: nothing is sent."}
 </p>
 </div>
 </section>

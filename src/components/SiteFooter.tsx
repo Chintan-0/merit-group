@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CONNECTED } from "@/lib/backend";
 import { asset } from "@/lib/site";
 
 export function SiteFooter() {
@@ -115,7 +116,9 @@ export function SiteFooter() {
 {"© 2026 Merit Group Inc. All rights reserved."}
 </p>
 <p className={"ftr__note"}>
-{"Review build. Portal, recruiter workspace and emails are a browser-only demo with sample data: nothing is sent or stored on a server."}
+{CONNECTED
+? "Review build. Job applications and inquiries are sent to Merit Group and stored. The candidate portal is a demo with sample data."
+: "Review build. Portal, recruiter workspace and emails are a browser-only demo with sample data: nothing is sent or stored on a server."}
 </p>
 </div>
 {" "}

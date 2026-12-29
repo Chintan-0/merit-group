@@ -1,3 +1,4 @@
+import { CONNECTED } from "@/lib/backend";
 import { PageShell } from "@/components/PageShell";
 import { pageMeta } from "@/lib/meta";
 
@@ -27,17 +28,29 @@ export default function Page() {
 </b>
 {" This wording is a starting point and is not a final policy. Merit Group should have it reviewed before launch."}
 </p>
-<h2>
-{"This review build"}
-</h2>
-<p>
-{"Applications, job changes and saved jobs are kept in your own browser. They are not sent to Merit Group or stored on a server. Resume files are not read or uploaded."}
-</p>
+{CONNECTED ? (
+<>
+<h2>What this site collects</h2>
+<p>When you apply for a role: your name, email address, resume file and your consent, with the date you gave it.</p>
+<p>When you send an inquiry: your name, company, email address, phone number if given, what you are looking for and your message.</p>
+<h2>Why, and who sees it</h2>
+<p>Merit Group uses these details to consider applications and to answer inquiries. They are stored on Merit Group&apos;s database and file storage, not only in your browser.</p>
+<h2>How long it is kept</h2>
+<p>A retention period is still being decided. You can ask for your details to be deleted.</p>
+<h2>Demo areas</h2>
+<p>The candidate portal and saved jobs stay in your own browser. The design previews of the recruiter workspace use made-up data.</p>
+</>
+) : (
+<>
+<h2>This review build</h2>
+<p>Applications, job changes and saved jobs are kept in your own browser. They are not sent to Merit Group or stored on a server. Resume files are not read or uploaded.</p>
+</>
+)}
 <h2>
 {"Third parties"}
 </h2>
 <p>
-{"The hosting provider keeps standard server logs."}
+{CONNECTED ? "The website is hosted by Vercel, and the database and resume files are held by Supabase. The hosting provider keeps standard server logs." : "The hosting provider keeps standard server logs."}
 </p>
 <h2>
 {"The live site"}

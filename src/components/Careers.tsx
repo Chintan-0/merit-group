@@ -281,6 +281,7 @@ function JobPanel({ data, open, setOpen }: { data: Data; open: NonNullable<Open>
             <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
             <label>Resume<span className="drop"><input name="resume" type="file" accept=".pdf,.doc,.docx" required /><small>PDF, DOC or DOCX, up to 4 MB</small></span></label>
             {CONNECTED && <label><input name="consent" type="checkbox" value="true" required /> I consent to the processing of my application and resume for recruitment purposes.</label>}
+            {CONNECTED && <p className="note">See how your details are used in the <Link href="/privacy">Privacy Policy</Link>.</p>}
             <p className="err" role="alert">{error}</p>
             <button className="btn btn--block" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit application"}</button>
             {!CONNECTED && <p className="note">Demo: your details stay in this browser. The file itself is not read or uploaded.</p>}

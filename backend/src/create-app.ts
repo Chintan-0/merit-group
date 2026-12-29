@@ -55,9 +55,9 @@ function databaseProblem(error: unknown): string {
   return 'unknown database error';
 }
 
-type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number };
+type Options = { prisma: PrismaClient; storage: ResumeStorage; trustProxy?: number; adminOneOpen?: boolean };
 
-export function createApp({ prisma, storage, trustProxy = 0 }: Options) {
+export function createApp({ prisma, storage, trustProxy = 0, adminOneOpen = false }: Options) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
@@ -178,7 +178,8 @@ export function createApp({ prisma, storage, trustProxy = 0 }: Options) {
     res.status(201).json({ reference: inquiry.id });
   });
   // each admin has its own routes; removing one means deleting its file and this line
-  app.use('/api/admin-1', adminOne(prisma));
+  // Admin 1 has no sign-in and lists draft jobs, so it stays off unless switched on.
+  if (adminOneOpen) app.use('/api/admin-1', adminOne(prisma));
   app.use((_req, res) => { res.status(404).json({ error: 'Not found' }); });
   const errors: ErrorRequestHandler = (error, _req, res, _next) => {
     if (error instanceof RequestError) { res.status(error.status).json({ error: error.message }); return; }

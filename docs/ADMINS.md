@@ -21,3 +21,5 @@ To remove Admin 1: delete its three paths above, its line in `backend/src/create
 
 The switcher at the bottom of each `/admin-*` page is `src/components/AdminSwitcher.tsx`. When an
 admin is removed, delete its line there. When one design is chosen, delete the switcher.
+
+Admin 1's job list is off unless the API has `ADMIN1_OPEN=1`, because it has no sign-in.
