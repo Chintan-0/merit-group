@@ -2,8 +2,9 @@
 
 // Team members, and a small settings page. Roles are shown here; nothing enforces them yet.
 import { Plus } from "lucide-react";
+import { type FormEvent, useState } from "react";
 import { Avatar, Badge, Head, Menu, Table, useStore, Facts } from "../ui";
-import { ROLE_NAMES, useSession } from "../api/session";
+import { Field, ROLE_NAMES, useSession } from "../api/session";
 
 const ACCESS: Record<string, string> = { "Super admin": "Everything, including the team", Recruiter: "Jobs, candidates, interviews and offers", Interviewer: "Their own interviews and feedback" };
 
@@ -26,12 +27,61 @@ export function Team() {
   </>;
 }
 
+function Password() {
+  const { toast } = useStore();
+  const { changePassword, emailReset } = useSession();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState("");
+  const [busy, setBusy] = useState<"" | "save" | "mail">("");
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const [current, next, confirm] = ["current", "password", "confirm"].map((n) => String(data.get(n)));
+    const found: Record<string, string> = {};
+    if (!current) found.current = "Enter your current password.";
+    if (next.length < 10) found.password = "Use at least 10 characters.";
+    else if (next === current) found.password = "Choose a password you are not using now.";
+    if (confirm !== next) found.confirm = "The two passwords do not match.";
+    setErrors(found); setFailed("");
+    const first = Object.keys(found)[0];
+    if (first) return form.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
+    setBusy("save");
+    try { await changePassword(current, next); form.reset(); toast("Password changed"); }
+    catch (e) { setFailed((e as Error).message); }
+    setBusy("");
+  }
+  async function mail() {
+    setFailed(""); setBusy("mail");
+    try { await emailReset(); toast("Reset link sent to your email"); }
+    catch (e) { setFailed((e as Error).message); }
+    setBusy("");
+  }
+  const field = (name: string) => ({ name, type: "password", error: errors[name], onInput: () => { if (errors[name]) setErrors({ ...errors, [name]: "" }); } });
+
+  return <form className="a5-box a5-profile a5-pass" noValidate method="post" onSubmit={save}>
+    <h2>Password</h2>
+    {failed && <p className="a5-error" role="alert">{failed}</p>}
+    <Field {...field("current")} label="Current password" autoComplete="current-password" />
+    <div className="a5-two">
+      <Field {...field("password")} label="New password" autoComplete="new-password" />
+      <Field {...field("confirm")} label="Repeat new password" autoComplete="new-password" />
+    </div>
+    <div className="a5-pass__foot">
+      <button className="a5-btn a5-btn--main" disabled={busy !== ""}>{busy === "save" ? "Saving…" : "Change password"}</button>
+      <button type="button" className="a5-textlink a5-textlink--center" disabled={busy !== ""} onClick={mail}>{busy === "mail" ? "Sending…" : "Forgot it? Email me a reset link"}</button>
+    </div>
+  </form>;
+}
+
 export function Settings() {
   const { toast } = useStore();
   const { live, me } = useSession();
   if (live) return <>
     <Head title="Settings" note="Your sign-in details." />
-    <div className="a5-box a5-profile"><Facts rows={[["Name", me.name], ["Email", me.email], ["Role", ROLE_NAMES[me.role]]]} /><p className="a5-muted">To change your password, sign out and use Forgot password. Notification choices come in a later phase.</p></div>
+    <div className="a5-box a5-profile"><Facts rows={[["Name", me.name], ["Email", me.email], ["Role", ROLE_NAMES[me.role]]]} /><p className="a5-muted">Notification choices come in a later phase.</p></div>
+    <Password />
   </>;
   return <>
     <Head title="Settings" note="Your details and what you are told about." />

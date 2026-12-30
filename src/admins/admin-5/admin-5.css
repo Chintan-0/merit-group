@@ -125,6 +125,13 @@
 .a5-row{display:flex;gap:8px;align-items:center;margin-top:8px}.a5-row--end{justify-content:flex-end;margin-top:12px}
 .a5 .a5-check{display:flex;align-items:center;gap:9px;font-size:.83rem;font-weight:500;color:var(--ink);padding:3px 0}
 .a5-profile{max-width:760px!important;margin-left:0!important;margin-top:10px}
+.a5-pass{display:grid;gap:12px}.a5-pass>h2{margin:0}
+.a5-pass .a5-field input{width:100%;height:38px;padding:0 42px 0 11px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;color:var(--ink)}
+.a5-pass .a5-field input:focus{outline:2px solid transparent;border-color:var(--blue);box-shadow:0 0 0 3px rgba(55,103,232,.18)}
+.a5-pass .a5-field input[aria-invalid]{border-color:#d0453c}
+.a5-pass .a5-password button{top:2px;right:3px}
+.a5-pass__foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+@media (max-width:640px){.a5-pass .a5-two{grid-template-columns:1fr}}
 .a5-jobform{max-width:860px!important;margin-left:0!important;display:grid;gap:12px}
 .a5-publish{position:sticky;bottom:-16px;display:flex;flex-wrap:wrap;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.a5-publish>span{flex:1}
 .a5 progress{width:100%;max-width:200px;height:6px;border:0;border-radius:99px;overflow:hidden;appearance:none;background:#e9ecf2;display:block}

@@ -184,7 +184,8 @@ export function MeritFlow() {
       {refreshing && !loading && <div className="a5-progress" aria-hidden />}
       <header className="a5-top">
         <button className="a5-icon a5-burger" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><MenuIcon size={19} aria-hidden /></button>
-        <div className="a5-crumb">{crumb ? <><a href={"#" + view}>{title}</a><span>/</span><b>{crumb}</b></> : <b>{title}</b>}</div>
+        {/* the page heading already names the page; only a sub-page needs the way back */}
+        <div className="a5-crumb">{crumb && <><a href={"#" + view}>{title}</a><span>/</span><b>{crumb}</b></>}</div>
         {!live && <span className="a5-demo">Demo data</span>}
         <GlobalSearch db={db} go={store.go} open={setPanel} />
         {me.role !== "interviewer" && <Menu label="Quick actions" trigger={<><Plus size={16} aria-hidden /><span>Quick</span></>} actions={[

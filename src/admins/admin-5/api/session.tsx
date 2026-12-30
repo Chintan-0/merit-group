@@ -25,6 +25,8 @@ type Session = {
   live: boolean;
   me: Me;
   signOut: () => void;
+  changePassword: (current: string, next: string) => Promise<void>;
+  emailReset: () => Promise<void>;
   api: <T>(path: string, method?: string, body?: unknown) => Promise<T>;
 };
 
@@ -32,6 +34,8 @@ const DEMO: Session = {
   live: false,
   me: { id: "demo", name: "Alex Morgan", email: "alex@example.com", role: "super_admin", capabilities: ["team.manage"] },
   signOut: () => {},
+  changePassword: async () => { throw new Error("Not connected"); },
+  emailReset: async () => { throw new Error("Not connected"); },
   api: async () => { throw new Error("Not connected"); },
 };
 const Context = createContext<Session>(DEMO);
@@ -49,6 +53,23 @@ async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> 
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || "Something went wrong. Try again.");
   return result as T;
+}
+
+// The current password is checked first, so someone at an unlocked screen cannot change it.
+async function changePassword(email: string, current: string, next: string) {
+  const client = await supabase();
+  const check = await client.auth.signInWithPassword({ email, password: current });
+  if (check.error) {
+    if (check.error.status === 429) throw new Error("Too many attempts. Wait a few minutes and try again.");
+    if (!check.error.status || check.error.status >= 500) throw new Error(OFFLINE);
+    throw new Error("Your current password is not correct.");
+  }
+  const { error } = await client.auth.updateUser({ password: next, current_password: current });
+  if (error) throw new Error(error.status ? error.message : OFFLINE);
+}
+async function emailReset(email: string) {
+  const { error } = await (await supabase()).auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/admin/" });
+  if (error) throw new Error(error.status === 429 ? "Too many emails were requested. Try again later." : error.status ? error.message : OFFLINE);
 }
 
 type View = "loading" | "signin" | "forgot" | "password" | "ready" | "refused";
@@ -108,7 +129,7 @@ export function SignInGate({ children }: { children: ReactNode }) {
   useEffect(() => { if (mounted) delete document.documentElement.dataset.a5Returning; }, [mounted]);
 
   if (!ENABLED) return <>{children}</>;
-  if (view === "ready" && me) return <Context.Provider value={{ live: true, me, api, signOut: () => { supabase().then((c) => c.auth.signOut()); } }}>{children}</Context.Provider>;
+  if (view === "ready" && me) return <Context.Provider value={{ live: true, me, api, changePassword: (current, next) => changePassword(me.email, current, next), emailReset: () => emailReset(me.email), signOut: () => { supabase().then((c) => c.auth.signOut()); } }}>{children}</Context.Provider>;
 
   // our own field messages, in place of the browser's pop-up bubbles
   const check = (form: HTMLFormElement) => {
@@ -248,7 +269,7 @@ export function SignInGate({ children }: { children: ReactNode }) {
   </div>;
 }
 
-function Field({ label, error, type, ...input }: { label: string; error?: string; type: string; name: string; autoComplete: string; placeholder?: string; minLength?: number; defaultValue?: string; onInput: (e: FormEvent<HTMLInputElement>) => void }) {
+export function Field({ label, error, type, ...input }: { label: string; error?: string; type: string; name: string; autoComplete: string; placeholder?: string; minLength?: number; defaultValue?: string; onInput?: (e: FormEvent<HTMLInputElement>) => void }) {
   const [shown, setShown] = useState(false);
   const id = "a5-" + input.name;
   const secret = type === "password";
