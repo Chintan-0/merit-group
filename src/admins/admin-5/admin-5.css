@@ -386,3 +386,4 @@ html:has(.a5-signin){background:#f5f7fb}
 @media(pointer:coarse){.a5-pop>button,.a5-list>[role="option"]{min-height:44px}}
 /* a long name or email wraps inside a stacked record */
 @media(max-width:700px){.a5 .a5-table td>*{min-width:0;max-width:100%}.a5-who>span{min-width:0;overflow-wrap:anywhere}}
+.a5-mail{border:1px solid var(--line);border-radius:9px;padding:9px 12px;overflow-wrap:anywhere}.a5-mail p{margin:5px 0}.a5-mail b{margin-right:6px;color:var(--mute);font-weight:600}

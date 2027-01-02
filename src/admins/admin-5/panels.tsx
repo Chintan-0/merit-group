@@ -159,8 +159,18 @@ function OfferPanel({ id, onClose }: { id: string; onClose: () => void }) {
     {(o.status === "sent" || o.status === "accepted") && !closed && <>
       <h4>Candidate’s private link</h4>
       <p className="a5-muted">They can read, accept or decline, and upload the signed letter. Valid for 14 days; a new link replaces the old one.</p>
-      {link ? <div className="a5-row"><input readOnly aria-label="Candidate link" value={link} onFocus={(e) => e.target.select()} /><button className="a5-btn" onClick={() => void navigator.clipboard?.writeText(link)}><Copy size={15} aria-hidden />Copy</button></div>
+      {link ? <div className="a5-row"><input readOnly aria-label="Candidate link" value={link} onFocus={(e) => e.target.select()} /><button className="a5-btn" onClick={() => void navigator.clipboard?.writeText(link)}><Copy size={15} aria-hidden />Copy</button><a className="a5-btn" href={link} target="_blank" rel="noreferrer">Open</a></div>
         : <button className="a5-btn" onClick={async () => setLink(await act.offerLink(id) ?? "")}>Create link</button>}
+    </>}
+    {!db.mail && (o.status === "approved" || o.status === "sent") && !closed && <>
+      <h4>Email preview <Badge>Not sent</Badge></h4>
+      <p className="a5-muted">Email is not set up, so nothing reaches {person.name}. This is the message they would get.</p>
+      <div className="a5-mail">
+        <p><b>To</b> {person.email}</p>
+        <p><b>Subject</b> Your offer from Merit Group: {job.title}</p>
+        <p className="a5-pre">{`Hello ${person.name},\n\nYour offer letter for ${job.title} is attached. Please answer online at ${link || "(their private link, created after the offer is marked as sent)"}.\n\nMerit Group`}</p>
+        <p><b>Attachment</b> Merit-Group-offer.pdf</p>
+      </div>
     </>}
     {o.acceptedName && <p className="a5-muted">Accepted online as “{o.acceptedName}”.</p>}
     {o.signed && <button className="a5-btn" onClick={() => act.openSigned(id)}><FileText size={15} aria-hidden />Signed copy</button>}
